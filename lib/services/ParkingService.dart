@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import '../models/ParkingPlace.dart';
 
 class ParkingService {
-  final String baseUrl = 'http://127.0.0.1:5000';
+  final String baseUrl = 'http://10.0.2.2:5000';
 
   Future<List<ParkingPlace>> fetchParkingPlaces({String? address}) async {
     final query = address != null ? '?address=$address' : '';
@@ -19,11 +19,10 @@ class ParkingService {
     }
   }
 
-  
   // Method to fetch parking places by address
   Future<List<ParkingPlace>> filterParkingPlaces(String address) async {
     final url = Uri.parse('$baseUrl/driver/search?address=$address');
-    
+
     // Make the GET request
     final response = await http.get(url);
 
@@ -33,15 +32,14 @@ class ParkingService {
       List<dynamic> jsonResponse = json.decode(response.body);
 
       // Map the JSON response to List of ParkingPlace
-      return jsonResponse
-          .map((data) => ParkingPlace.fromJson(data))
-          .toList();
+      return jsonResponse.map((data) => ParkingPlace.fromJson(data)).toList();
     } else {
       // If the response is not OK, throw an error
       throw Exception('Failed to load parking places');
     }
   }
-   Future<void> addParkingPlace(ParkingPlace place) async {
+
+  Future<void> addParkingPlace(ParkingPlace place) async {
     final response = await http.post(
       Uri.parse('$baseUrl/owner/add'),
       headers: {'Content-Type': 'application/json'},
@@ -59,7 +57,4 @@ class ParkingService {
       throw Exception('Failed to add parking place');
     }
   }
-
 }
-
- 
