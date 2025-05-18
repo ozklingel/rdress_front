@@ -4,15 +4,13 @@ import 'package:http/http.dart' as http;
 import '../models/ParkingPlace.dart';
 
 class ParkingService {
-  final String baseUrl = 'http://10.0.2.2:5000';
+  final String baseUrl = 'http://127.0.0.1:5000'; //10.0.2.2//172.23.240.1
 
   Future<List<ParkingPlace>> fetchParkingPlaces({String? address}) async {
     final query = address != null ? '?address=$address' : '';
-    print(Uri.parse('$baseUrl/owner$query'));
-    final response = await http.get(Uri.parse('$baseUrl/owner$query'));
+    final response = await http.get(Uri.parse('$baseUrl/parking_place$query'));
     if (response.statusCode == 200) {
       final List data = jsonDecode(response.body);
-      print(data);
       return data.map((e) => ParkingPlace.fromJson(e)).toList();
     } else {
       throw Exception('Failed to fetch parking places');
@@ -21,7 +19,7 @@ class ParkingService {
 
   // Method to fetch parking places by address
   Future<List<ParkingPlace>> filterParkingPlaces(String address) async {
-    final url = Uri.parse('$baseUrl/driver/search?address=$address');
+    final url = Uri.parse('$baseUrl/parking_place/search?address=$address');
 
     // Make the GET request
     final response = await http.get(url);
@@ -41,7 +39,7 @@ class ParkingService {
 
   Future<void> addParkingPlace(ParkingPlace place) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/owner/add'),
+      Uri.parse('$baseUrl/parking_place/add'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'address': place.address,

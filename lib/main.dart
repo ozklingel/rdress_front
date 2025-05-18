@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'views/StartScreen.dart';
+import 'views/SignInPage.dart';
+import 'views/SignUpPage.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
@@ -15,9 +17,12 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Parking Finder',
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: const StartScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const StartScreen(),
+        '/signin': (context) => const SignInPage(),
+        '/signup': (context) => const SignUpPage(),
+      },
     );
   }
 }
-
-
