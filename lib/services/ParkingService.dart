@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import '../models/ParkingPlace.dart';
 
 class ParkingService {
-  final String baseUrl = 'http://127.0.0.1:5000'; //10.0.2.2//172.23.240.1
+  final String baseUrl = 'http://192.168.178.113:5000'; //10.0.2.2//172.23.240.1
 
   Future<List<ParkingPlace>> fetchParkingPlaces({String? address}) async {
     final query = address != null ? '?address=$address' : '';

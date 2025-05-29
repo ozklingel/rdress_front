@@ -21,7 +21,7 @@ final userProvider = FutureProvider<User>((ref) async {
 
   // Fetch from API
   final response = await http.get(
-    Uri.parse('http://127.0.0.1:5000/users/$userId'),
+    Uri.parse('http://192.168.178.113:5000/users/$userId'),
   );
 
   if (response.statusCode == 200) {

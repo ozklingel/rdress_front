@@ -2,7 +2,6 @@
 // ignore: file_names
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkit_front/views/ParkingDetailScreen.dart';
 import 'package:parkit_front/views/providers/parking_provider.dart';
 
@@ -17,7 +16,6 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
   final TextEditingController _controller = TextEditingController();
   bool showMap = false;
   // ignore: unused_field
-  late GoogleMapController _mapController;
   bool hasSearched = false;
 
   @override
@@ -84,42 +82,43 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
                 data:
                     (places) =>
                         showMap
-                            ? GoogleMap(
-                              initialCameraPosition: const CameraPosition(
-                                target: LatLng(37.7749, -122.4194),
-                                zoom: 12,
-                              ),
-                              onMapCreated:
-                                  (controller) => _mapController = controller,
-                              markers:
-                                  places
-                                      .map(
-                                        (p) => Marker(
-                                          markerId: MarkerId(p.id),
-                                          position: LatLng(
-                                            p.latitude,
-                                            p.longitude,
-                                          ),
-                                          infoWindow: InfoWindow(
-                                            title: p.owner,
-                                            snippet: p.address,
-                                            onTap: () {
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder:
-                                                      (context) =>
-                                                          ParkingDetailScreen(
-                                                            place: p,
-                                                          ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      )
-                                      .toSet(),
-                            )
+                            ? Text("d")
+                            // ? GoogleMap(
+                            //   initialCameraPosition: const CameraPosition(
+                            //     target: LatLng(37.7749, -122.4194),
+                            //     zoom: 12,
+                            //   ),
+                            //   onMapCreated:
+                            //       (controller) => _mapController = controller,
+                            //   markers:
+                            //       places
+                            //           .map(
+                            //             (p) => Marker(
+                            //               markerId: MarkerId(p.id),
+                            //               position: LatLng(
+                            //                 p.latitude,
+                            //                 p.longitude,
+                            //               ),
+                            //               infoWindow: InfoWindow(
+                            //                 title: p.owner,
+                            //                 snippet: p.address,
+                            //                 onTap: () {
+                            //                   Navigator.push(
+                            //                     context,
+                            //                     MaterialPageRoute(
+                            //                       builder:
+                            //                           (context) =>
+                            //                               ParkingDetailScreen(
+                            //                                 place: p,
+                            //                               ),
+                            //                     ),
+                            //                   );
+                            //                 },
+                            //               ),
+                            //             ),
+                            //           )
+                            //           .toSet(),
+                            // )
                             : ListView.builder(
                               itemCount: places.length,
                               itemBuilder: (context, index) {

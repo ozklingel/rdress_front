@@ -36,7 +36,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://127.0.0.1:5000/auth/signin'),
+        Uri.parse('http://192.168.178.113:5000/auth/signin'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'username': username, 'password': password}),
       );

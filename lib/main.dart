@@ -5,7 +5,11 @@ import 'views/StartScreen.dart';
 import 'views/SignInPage.dart';
 import 'views/SignUpPage.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  //await dotenv.load(fileName: ".env");
+
   runApp(const ProviderScope(child: MyApp()));
 }
 
