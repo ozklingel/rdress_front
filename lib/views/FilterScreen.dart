@@ -1,146 +1,130 @@
-// ignore: file_names
-// ignore: file_names
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:parkit_front/views/ParkingDetailScreen.dart';
-import 'package:parkit_front/views/providers/parking_provider.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-class FilterScreen extends ConsumerStatefulWidget {
+class FilterScreen extends StatefulWidget {
   const FilterScreen({super.key});
 
   @override
-  ConsumerState<FilterScreen> createState() => _FilterScreenState();
+  State<FilterScreen> createState() => _FilterScreenState();
 }
 
-class _FilterScreenState extends ConsumerState<FilterScreen> {
-  final TextEditingController _controller = TextEditingController();
-  bool showMap = false;
-  // ignore: unused_field
-  bool hasSearched = false;
+class _FilterScreenState extends State<FilterScreen> {
+  final TextEditingController _addressController = TextEditingController();
+  final String _apiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
+  GoogleMapController? _mapController;
+  LatLng _selectedLocation = const LatLng(37.7749, -122.4194); // Default
+  List<Map<String, dynamic>> _parkingPlaces = [];
+
+  Future<void> _getCoordinatesFromAddress(String address) async {
+    final url = Uri.parse(
+      'https://maps.googleapis.com/maps/api/geocode/json?address=${Uri.encodeComponent(address)}&key=$_apiKey',
+    );
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final results = data['results'];
+      if (results.isNotEmpty) {
+        final location = results[0]['geometry']['location'];
+        setState(() {
+          _selectedLocation = LatLng(location['lat'], location['lng']);
+        });
+        _mapController?.animateCamera(
+          CameraUpdate.newLatLng(_selectedLocation),
+        );
+      }
+    }
+  }
+
+  Future<void> _fetchParkingPlaces() async {
+    final lat = _selectedLocation.latitude;
+    final lng = _selectedLocation.longitude;
+
+    final url = Uri.parse('https://yourapi.com/parking?lat=$lat&lng=$lng');
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List data = jsonDecode(response.body);
+      setState(() {
+        _parkingPlaces = List<Map<String, dynamic>>.from(data);
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to load parking places')),
+      );
+    }
+  }
+
+  void _onMapTap(LatLng latLng) {
+    setState(() {
+      _selectedLocation = latLng;
+    });
+    _mapController?.animateCamera(CameraUpdate.newLatLng(latLng));
+  }
+
+  Future<void> _onSubmit() async {
+    if (_addressController.text.isNotEmpty) {
+      await _getCoordinatesFromAddress(_addressController.text);
+    }
+    await _fetchParkingPlaces();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Watch the searchQueryProvider to get the current search query
-    final addressQuery = ref.watch(searchQueryProvider);
-    final parkingAsync =
-        hasSearched
-            ? ref.watch(
-              parkingPlacesProvider(addressQuery),
-            ) // Use the query to fetch filtered places
-            : null;
-
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Filter Parking'),
-        actions: [
-          IconButton(
-            icon: Icon(showMap ? Icons.list : Icons.map),
-            onPressed: () => setState(() => showMap = !showMap),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Find Parking')),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(
-                      labelText: 'Search by Address',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    // Update the search query in the provider when the user presses "Search"
-                    ref.read(searchQueryProvider.notifier).state =
-                        _controller.text;
-                    setState(
-                      () => hasSearched = true,
-                    ); // Mark that the search has been made
-                  },
-                  child: const Text('Search'),
-                ),
-              ],
+            padding: const EdgeInsets.all(12.0),
+            child: TextField(
+              controller: _addressController,
+              decoration: const InputDecoration(
+                labelText: 'Enter Address',
+              ),
             ),
           ),
-          if (!hasSearched)
-            const Expanded(
-              child: Center(
-                child: Text('Enter address and press search to see results'),
+          SizedBox(
+            height: 250,
+            child: GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: _selectedLocation,
+                zoom: 14,
               ),
-            )
-          else
-            Expanded(
-              child: parkingAsync!.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(child: Text('Error: $e')),
-                data:
-                    (places) =>
-                        showMap
-                            ? Text("d")
-                            // ? GoogleMap(
-                            //   initialCameraPosition: const CameraPosition(
-                            //     target: LatLng(37.7749, -122.4194),
-                            //     zoom: 12,
-                            //   ),
-                            //   onMapCreated:
-                            //       (controller) => _mapController = controller,
-                            //   markers:
-                            //       places
-                            //           .map(
-                            //             (p) => Marker(
-                            //               markerId: MarkerId(p.id),
-                            //               position: LatLng(
-                            //                 p.latitude,
-                            //                 p.longitude,
-                            //               ),
-                            //               infoWindow: InfoWindow(
-                            //                 title: p.owner,
-                            //                 snippet: p.address,
-                            //                 onTap: () {
-                            //                   Navigator.push(
-                            //                     context,
-                            //                     MaterialPageRoute(
-                            //                       builder:
-                            //                           (context) =>
-                            //                               ParkingDetailScreen(
-                            //                                 place: p,
-                            //                               ),
-                            //                     ),
-                            //                   );
-                            //                 },
-                            //               ),
-                            //             ),
-                            //           )
-                            //           .toSet(),
-                            // )
-                            : ListView.builder(
-                              itemCount: places.length,
-                              itemBuilder: (context, index) {
-                                final place = places[index];
-                                return ListTile(
-                                  title: Text(place.address),
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder:
-                                            (context) => ParkingDetailScreen(
-                                              place: place,
-                                            ),
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            ),
-              ),
+              onMapCreated: (controller) => _mapController = controller,
+              onTap: _onMapTap,
+              markers: {
+                Marker(
+                  markerId: const MarkerId('selected-location'),
+                  position: _selectedLocation,
+                ),
+              },
             ),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton(
+            onPressed: _onSubmit,
+            child: const Text('Submit'),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView.builder(
+              itemCount: _parkingPlaces.length,
+              itemBuilder: (context, index) {
+                final place = _parkingPlaces[index];
+                return ListTile(
+                  title: Text(place['address'] ?? 'No address'),
+                  subtitle: Text('Owner: ${place['owner'] ?? 'Unknown'}'),
+                  trailing: place['isConnectedToElectricity'] == true
+                      ? const Icon(Icons.electric_car, color: Colors.green)
+                      : null,
+                );
+              },
+            ),
+          ),
         ],
       ),
     );

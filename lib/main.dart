@@ -1,16 +1,15 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'views/StartScreen.dart';
 import 'views/SignInPage.dart';
 import 'views/SignUpPage.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  //await dotenv.load(fileName: ".env");
-
-  runApp(const ProviderScope(child: MyApp()));
+  await dotenv.load(fileName: ".env"); // <-- this must be correct
+  runApp(const ProviderScope(child: MyApp())); // <-- Wrapped with ProviderScope
 }
 
 class MyApp extends StatelessWidget {

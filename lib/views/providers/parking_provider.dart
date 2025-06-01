@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/ParkingService.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // This provider stores the search query entered by the user
 final searchQueryProvider = StateProvider<String>((ref) => '');

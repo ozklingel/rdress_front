@@ -32,7 +32,7 @@
             android:value="2" />
         <meta-data
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyCT4yMf8WTbtyoJBBi-pR8k7o-JJOkLu2I" />
+            android:value="AIzaSyDmRKECEvgCu3vpwgMKYI-f87ZaOhQWLxA" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
