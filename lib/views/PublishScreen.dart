@@ -1,6 +1,10 @@
+// lib/views/publish_screen.dart
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ParkingPlace.dart';
 import '../services/ParkingService.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -17,29 +21,32 @@ class _PublishScreenState extends State<PublishScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
   final _ownerController = TextEditingController();
-
-  DateTime? _startTime;
-  DateTime? _endTime;
-
+  final _timePeriodController = TextEditingController();
   double? _latitude = 37.7749;
   double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
-
-  final LayerLink _layerLink = LayerLink();
-  OverlayEntry? _overlayEntry;
+  GoogleMapController? _mapController;
+  DateTime? _startTime;
+  DateTime? _endTime;
   final FocusNode _addressFocusNode = FocusNode();
   final GlobalKey _addressKey = GlobalKey();
+  // For overlay/autocomplete
+  final LayerLink _layerLink = LayerLink();
+  OverlayEntry? _overlayEntry;
 
   List<dynamic> _placePredictions = [];
-  Timer? _debounce;
 
-  // Insert your API key directly here (or manage securely in prod)
-  static const String googlePlacesApiKey = 'YOUR_GOOGLE_PLACES_API_KEY';
+  // Replace with your actual Google Places API key
+  static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
+
+  // Debounce timer to avoid flooding API
+  Timer? _debounce;
 
   @override
   void dispose() {
     _addressController.dispose();
     _ownerController.dispose();
+    _timePeriodController.dispose();
     _debounce?.cancel();
     _removeOverlay();
     super.dispose();
@@ -64,16 +71,21 @@ class _PublishScreenState extends State<PublishScreen> {
         '?input=${Uri.encodeComponent(input)}'
         '&key=$googlePlacesApiKey'
         '&types=address';
+    print('Fetching predictions for: $input');
 
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
+      print(json['status']);
+
       if (json['status'] == 'OK') {
         _placePredictions = json['predictions'];
       } else {
         _placePredictions = [];
       }
     } catch (e) {
+      print('Prediction fetch error: $e');
+
       _placePredictions = [];
     }
 
@@ -91,6 +103,7 @@ class _PublishScreenState extends State<PublishScreen> {
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
+
       if (json['status'] == 'OK') {
         final location = json['result']['geometry']['location'];
         final lat = location['lat'];
@@ -102,8 +115,45 @@ class _PublishScreenState extends State<PublishScreen> {
           _longitude = lng;
           _placePredictions = [];
         });
+
+        // Move map camera to selected location
+        if (_mapController != null) {
+          _mapController!.animateCamera(
+            CameraUpdate.newLatLng(LatLng(lat, lng)),
+          );
+        }
       }
-    } catch (_) {}
+    } catch (e) {
+      print('Place details error: $e');
+    }
+  }
+
+  void _onAddressChanged(String input) {
+    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      _fetchPlacePredictions(input);
+    });
+  }
+
+  Future<DateTime?> _pickDateTime(
+    BuildContext context,
+    DateTime? initial,
+  ) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+    if (date == null) return null;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial ?? DateTime.now()),
+    );
+    if (time == null) return null;
+
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
   void _updateOverlay() {
@@ -123,82 +173,82 @@ class _PublishScreenState extends State<PublishScreen> {
     _overlayEntry = null;
   }
 
-  void _onAddressChanged(String input) {
-    if (_debounce?.isActive ?? false) _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      _fetchPlacePredictions(input);
-    });
-  }
-
-  Future<DateTime?> _pickDateTime(BuildContext context, DateTime? initial) async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial ?? DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime(2100),
-    );
-    if (date == null) return null;
-
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial ?? DateTime.now()),
-    );
-    if (time == null) return null;
-
-    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
-  }
-
   OverlayEntry _createOverlayEntry() {
-    final renderBox = _addressKey.currentContext!.findRenderObject() as RenderBox;
-    final size = renderBox.size;
-    final offset = renderBox.localToGlobal(Offset.zero);
+    RenderBox renderBox =
+        _addressKey.currentContext!.findRenderObject() as RenderBox;
+    var size = renderBox.size;
+    var offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder: (context) => Positioned(
-        width: size.width,
-        left: offset.dx,
-        top: offset.dy + size.height + 5.0,
-        child: CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          offset: Offset(0.0, size.height + 5),
-          child: Material(
-            elevation: 4.0,
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              itemCount: _placePredictions.length,
-              itemBuilder: (context, index) {
-                final prediction = _placePredictions[index];
-                return ListTile(
-                  title: Text(prediction['description']),
-                  onTap: () {
-                    _selectPlace(prediction['place_id'], prediction['description']);
-                    _addressFocusNode.unfocus();
+      builder:
+          (context) => Positioned(
+            width: size.width,
+            left: offset.dx,
+            top: offset.dy + size.height + 5.0,
+            child: CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              offset: Offset(0.0, size.height + 5),
+              child: Material(
+                elevation: 4.0,
+                child: ListView.builder(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: _placePredictions.length,
+                  itemBuilder: (context, index) {
+                    final prediction = _placePredictions[index];
+                    return ListTile(
+                      title: Text(prediction['description']),
+                      onTap: () {
+                        _selectPlace(
+                          prediction['place_id'],
+                          prediction['description'],
+                        );
+                        _addressFocusNode.unfocus();
+                      },
+                    );
                   },
-                );
-              },
+                ),
+              ),
             ),
           ),
-        ),
-      ),
     );
+  }
+
+  // Async method to load user ID from SharedPreferences
+  Future<void> _loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString('user');
+    final decoded = jsonDecode(userJson!);
+    setState(() {
+      _userId = decoded['id']; // Assuming the JSON contains an "id" field
+    });
   }
 
   @override
   void initState() {
     super.initState();
+    _loadUser(); // ✅ call async method without await
+
     _addressFocusNode.addListener(() {
       if (!_addressFocusNode.hasFocus) {
-        Future.delayed(const Duration(milliseconds: 200), _removeOverlay);
+        // Hide dropdown when field loses focus
+        Future.delayed(Duration(milliseconds: 200), () {
+          _removeOverlay();
+        });
       } else if (_addressController.text.isNotEmpty) {
         _fetchPlacePredictions(_addressController.text);
       }
     });
   }
 
+  late String _userId = "";
+
   @override
   Widget build(BuildContext context) {
+    if (_userId == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Publish Parking')),
       body: Padding(
@@ -214,31 +264,38 @@ class _PublishScreenState extends State<PublishScreen> {
                     key: _addressKey,
                     focusNode: _addressFocusNode,
                     controller: _addressController,
-                    decoration: const InputDecoration(labelText: 'Address'),
-                    validator: (value) =>
-                        value == null || value.isEmpty ? 'Enter address' : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Address',
+                      suffixIcon: Icon(Icons.search),
+                    ),
+                    validator:
+                        (value) =>
+                            value == null || value.isEmpty
+                                ? 'Enter address'
+                                : null,
                     onChanged: _onAddressChanged,
                   ),
                 ),
+
                 const SizedBox(height: 8),
-                TextFormField(
-                  controller: _ownerController,
-                  decoration: const InputDecoration(labelText: 'Owner UUID'),
-                  validator: (value) =>
-                      value == null || value.isEmpty ? 'Enter owner' : null,
-                ),
-                const SizedBox(height: 8),
+
                 Row(
                   children: [
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () async {
-                          final picked = await _pickDateTime(context, _startTime);
-                          if (picked != null) setState(() => _startTime = picked);
+                          final picked = await _pickDateTime(
+                            context,
+                            _startTime,
+                          );
+                          if (picked != null)
+                            setState(() => _startTime = picked);
                         },
-                        child: Text(_startTime != null
-                            ? 'Start: ${_startTime!.toLocal()}'
-                            : 'Pick Start Time'),
+                        child: Text(
+                          _startTime != null
+                              ? 'Start: ${_startTime!.toLocal()}'
+                              : 'Pick Start Time',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -248,9 +305,11 @@ class _PublishScreenState extends State<PublishScreen> {
                           final picked = await _pickDateTime(context, _endTime);
                           if (picked != null) setState(() => _endTime = picked);
                         },
-                        child: Text(_endTime != null
-                            ? 'End: ${_endTime!.toLocal()}'
-                            : 'Pick End Time'),
+                        child: Text(
+                          _endTime != null
+                              ? 'End: ${_endTime!.toLocal()}'
+                              : 'Pick End Time',
+                        ),
                       ),
                     ),
                   ],
@@ -259,14 +318,17 @@ class _PublishScreenState extends State<PublishScreen> {
                 SwitchListTile(
                   title: const Text('Connected to Electricity'),
                   value: _isConnectedToElectricity,
-                  onChanged: (val) =>
-                      setState(() => _isConnectedToElectricity = val),
+                  onChanged:
+                      (val) => setState(() => _isConnectedToElectricity = val),
                 ),
                 const SizedBox(height: 16),
                 const Text('Tap on map to set location:'),
                 SizedBox(
                   height: 200,
                   child: GoogleMap(
+                    onMapCreated: (controller) {
+                      _mapController = controller;
+                    },
                     initialCameraPosition: CameraPosition(
                       target: LatLng(_latitude!, _longitude!),
                       zoom: 14,
@@ -292,15 +354,17 @@ class _PublishScreenState extends State<PublishScreen> {
                         _longitude != null &&
                         _startTime != null &&
                         _endTime != null) {
+
                       final place = ParkingPlace(
                         address: _addressController.text,
-                        owner: _ownerController.text,
+                        owner: _userId,
                         startTime: _startTime!.toIso8601String(),
                         endTime: _endTime!.toIso8601String(),
                         isConnectedToElectricity: _isConnectedToElectricity,
                         latitude: _latitude!,
                         longitude: _longitude!,
                       );
+                      print(place);
                       await ParkingService().addParkingPlace(place);
                       if (mounted) Navigator.pop(context);
                     }
