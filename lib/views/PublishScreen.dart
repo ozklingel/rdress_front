@@ -1,9 +1,6 @@
-// lib/views/publish_screen.dart
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../models/ParkingPlace.dart';
 import '../services/ParkingService.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -20,29 +17,29 @@ class _PublishScreenState extends State<PublishScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
   final _ownerController = TextEditingController();
-  final _timePeriodController = TextEditingController();
+
+  DateTime? _startTime;
+  DateTime? _endTime;
+
   double? _latitude = 37.7749;
   double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
-  GoogleMapController? _mapController;
 
-  // For overlay/autocomplete
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
+  final FocusNode _addressFocusNode = FocusNode();
+  final GlobalKey _addressKey = GlobalKey();
 
   List<dynamic> _placePredictions = [];
-
-  // Replace with your actual Google Places API key
-  static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
-
-  // Debounce timer to avoid flooding API
   Timer? _debounce;
+
+  // Insert your API key directly here (or manage securely in prod)
+  static const String googlePlacesApiKey = 'YOUR_GOOGLE_PLACES_API_KEY';
 
   @override
   void dispose() {
     _addressController.dispose();
     _ownerController.dispose();
-    _timePeriodController.dispose();
     _debounce?.cancel();
     _removeOverlay();
     super.dispose();
@@ -67,21 +64,16 @@ class _PublishScreenState extends State<PublishScreen> {
         '?input=${Uri.encodeComponent(input)}'
         '&key=$googlePlacesApiKey'
         '&types=address';
-    print('Fetching predictions for: $input');
 
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-      print(json['status']);
-
       if (json['status'] == 'OK') {
         _placePredictions = json['predictions'];
       } else {
         _placePredictions = [];
       }
     } catch (e) {
-      print('Prediction fetch error: $e');
-
       _placePredictions = [];
     }
 
@@ -99,7 +91,6 @@ class _PublishScreenState extends State<PublishScreen> {
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-
       if (json['status'] == 'OK') {
         final location = json['result']['geometry']['location'];
         final lat = location['lat'];
@@ -111,17 +102,8 @@ class _PublishScreenState extends State<PublishScreen> {
           _longitude = lng;
           _placePredictions = [];
         });
-
-        // Move map camera to selected location
-        if (_mapController != null) {
-          _mapController!.animateCamera(
-            CameraUpdate.newLatLng(LatLng(lat, lng)),
-          );
-        }
       }
-    } catch (e) {
-      print('Place details error: $e');
-    }
+    } catch (_) {}
   }
 
   void _updateOverlay() {
@@ -141,72 +123,77 @@ class _PublishScreenState extends State<PublishScreen> {
     _overlayEntry = null;
   }
 
-  final FocusNode _addressFocusNode = FocusNode();
-
-  OverlayEntry _createOverlayEntry() {
-    RenderBox renderBox =
-        _addressKey.currentContext!.findRenderObject() as RenderBox;
-    var size = renderBox.size;
-    var offset = renderBox.localToGlobal(Offset.zero);
-
-    return OverlayEntry(
-      builder:
-          (context) => Positioned(
-            width: size.width,
-            left: offset.dx,
-            top: offset.dy + size.height + 5.0,
-            child: CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: Offset(0.0, size.height + 5),
-              child: Material(
-                elevation: 4.0,
-                child: ListView.builder(
-                  padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  itemCount: _placePredictions.length,
-                  itemBuilder: (context, index) {
-                    final prediction = _placePredictions[index];
-                    return ListTile(
-                      title: Text(prediction['description']),
-                      onTap: () {
-                        _selectPlace(
-                          prediction['place_id'],
-                          prediction['description'],
-                        );
-                        _addressFocusNode.unfocus();
-                      },
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-    );
-  }
-
-  final GlobalKey _addressKey = GlobalKey();
-
-  @override
-  void initState() {
-    super.initState();
-
-    _addressFocusNode.addListener(() {
-      if (!_addressFocusNode.hasFocus) {
-        // Hide dropdown when field loses focus
-        Future.delayed(Duration(milliseconds: 200), () {
-          _removeOverlay();
-        });
-      } else if (_addressController.text.isNotEmpty) {
-        _fetchPlacePredictions(_addressController.text);
-      }
-    });
-  }
-
   void _onAddressChanged(String input) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       _fetchPlacePredictions(input);
+    });
+  }
+
+  Future<DateTime?> _pickDateTime(BuildContext context, DateTime? initial) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2100),
+    );
+    if (date == null) return null;
+
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial ?? DateTime.now()),
+    );
+    if (time == null) return null;
+
+    return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+  }
+
+  OverlayEntry _createOverlayEntry() {
+    final renderBox = _addressKey.currentContext!.findRenderObject() as RenderBox;
+    final size = renderBox.size;
+    final offset = renderBox.localToGlobal(Offset.zero);
+
+    return OverlayEntry(
+      builder: (context) => Positioned(
+        width: size.width,
+        left: offset.dx,
+        top: offset.dy + size.height + 5.0,
+        child: CompositedTransformFollower(
+          link: _layerLink,
+          showWhenUnlinked: false,
+          offset: Offset(0.0, size.height + 5),
+          child: Material(
+            elevation: 4.0,
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              itemCount: _placePredictions.length,
+              itemBuilder: (context, index) {
+                final prediction = _placePredictions[index];
+                return ListTile(
+                  title: Text(prediction['description']),
+                  onTap: () {
+                    _selectPlace(prediction['place_id'], prediction['description']);
+                    _addressFocusNode.unfocus();
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _addressFocusNode.addListener(() {
+      if (!_addressFocusNode.hasFocus) {
+        Future.delayed(const Duration(milliseconds: 200), _removeOverlay);
+      } else if (_addressController.text.isNotEmpty) {
+        _fetchPlacePredictions(_addressController.text);
+      }
     });
   }
 
@@ -227,46 +214,59 @@ class _PublishScreenState extends State<PublishScreen> {
                     key: _addressKey,
                     focusNode: _addressFocusNode,
                     controller: _addressController,
-                    decoration: const InputDecoration(
-                      labelText: 'Address',
-                      suffixIcon: Icon(Icons.search),
-                    ),
-                    validator:
-                        (value) =>
-                            value == null || value.isEmpty
-                                ? 'Enter address'
-                                : null,
+                    decoration: const InputDecoration(labelText: 'Address'),
+                    validator: (value) =>
+                        value == null || value.isEmpty ? 'Enter address' : null,
                     onChanged: _onAddressChanged,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 TextFormField(
                   controller: _ownerController,
-                  decoration: const InputDecoration(labelText: 'Owner'),
-                  validator:
-                      (value) =>
-                          value == null || value.isEmpty ? 'Enter owner' : null,
+                  decoration: const InputDecoration(labelText: 'Owner UUID'),
+                  validator: (value) =>
+                      value == null || value.isEmpty ? 'Enter owner' : null,
                 ),
-                TextFormField(
-                  controller: _timePeriodController,
-                  decoration: const InputDecoration(labelText: 'Time Period'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          final picked = await _pickDateTime(context, _startTime);
+                          if (picked != null) setState(() => _startTime = picked);
+                        },
+                        child: Text(_startTime != null
+                            ? 'Start: ${_startTime!.toLocal()}'
+                            : 'Pick Start Time'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          final picked = await _pickDateTime(context, _endTime);
+                          if (picked != null) setState(() => _endTime = picked);
+                        },
+                        child: Text(_endTime != null
+                            ? 'End: ${_endTime!.toLocal()}'
+                            : 'Pick End Time'),
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 10),
                 SwitchListTile(
                   title: const Text('Connected to Electricity'),
                   value: _isConnectedToElectricity,
-                  onChanged:
-                      (val) => setState(() => _isConnectedToElectricity = val),
+                  onChanged: (val) =>
+                      setState(() => _isConnectedToElectricity = val),
                 ),
                 const SizedBox(height: 16),
                 const Text('Tap on map to set location:'),
                 SizedBox(
                   height: 200,
                   child: GoogleMap(
-                    onMapCreated: (controller) {
-                      _mapController = controller;
-                    },
                     initialCameraPosition: CameraPosition(
                       target: LatLng(_latitude!, _longitude!),
                       zoom: 14,
@@ -289,12 +289,14 @@ class _PublishScreenState extends State<PublishScreen> {
                   onPressed: () async {
                     if (_formKey.currentState!.validate() &&
                         _latitude != null &&
-                        _longitude != null) {
+                        _longitude != null &&
+                        _startTime != null &&
+                        _endTime != null) {
                       final place = ParkingPlace(
-                        id: '',
                         address: _addressController.text,
                         owner: _ownerController.text,
-                        timePeriod: _timePeriodController.text,
+                        startTime: _startTime!.toIso8601String(),
+                        endTime: _endTime!.toIso8601String(),
                         isConnectedToElectricity: _isConnectedToElectricity,
                         latitude: _latitude!,
                         longitude: _longitude!,
