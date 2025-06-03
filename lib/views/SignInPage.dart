@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/StartScreen.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,7 +37,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://192.168.178.113:5000/auth/signin'),
+        Uri.parse('${AppConfig.baseUrl}/auth/signin'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'username': username, 'password': password}),
       );

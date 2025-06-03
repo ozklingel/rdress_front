@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:parkit_front/const/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 
@@ -21,7 +22,7 @@ final userProvider = FutureProvider<User>((ref) async {
 
   // Fetch from API
   final response = await http.get(
-    Uri.parse('http://192.168.178.113:5000/users/$userId'),
+    Uri.parse('${AppConfig.baseUrl}/users/$userId'),
   );
 
   if (response.statusCode == 200) {

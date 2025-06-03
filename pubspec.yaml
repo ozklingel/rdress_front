@@ -38,6 +38,7 @@ dependencies:
   flutter_riverpod: ^2.0.0
   google_maps_flutter: ^2.2.1
   shared_preferences: ^2.2.2
+  url_launcher: ^6.1.7
 
   # flutter_typeahead: ^4.8.0
   # http: ^0.13.6   # match flutter_map compatibility

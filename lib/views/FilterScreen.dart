@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/ParkingService.dart';
+import 'package:parkit_front/views/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ParkingPlace.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -394,34 +395,4 @@ class _PublishScreenState extends State<FilterScreen> {
 }
 
 
-class ResultListScreen extends StatelessWidget {
-  final List<ParkingPlace> results;
-
-  const ResultListScreen({super.key, required this.results});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Available Parking Places')),
-      body: results.isEmpty
-          ? const Center(child: Text('No results found.'))
-          : ListView.builder(
-              itemCount: results.length,
-              itemBuilder: (context, index) {
-                final item = results[index];
-                return ListTile(
-                  title: Text(item.address),
-                  subtitle: Text(
-                    'Lat: ${item.latitude.toStringAsFixed(4)}, '
-                    'Lng: ${item.longitude.toStringAsFixed(4)}',
-                  ),
-                  trailing: item.isConnectedToElectricity
-                      ? const Icon(Icons.electrical_services)
-                      : null,
-                );
-              },
-            ),
-    );
-  }
-}
 

@@ -1,0 +1,24 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:parkit_front/const/constants.dart';
+
+class OwnerService {
+  static Future<String?> fetchPhoneNumber(String ownerId) async {
+    final Uri url = Uri.parse('${AppConfig.baseUrl}/users/$ownerId');
+
+    try {
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['phone_number'] as String?;
+      } else {
+        print('Failed to fetch owner: ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching owner: $e');
+      return null;
+    }
+  }
+}
