@@ -1,12 +1,11 @@
 // lib/views/publish_screen.dart
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:parkit_front/services/ParkingService.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ParkingPlace.dart';
-import '../services/ParkingService.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
@@ -20,8 +19,6 @@ class FilterScreen extends StatefulWidget {
 class _PublishScreenState extends State<FilterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
-  final _ownerController = TextEditingController();
-  final _timePeriodController = TextEditingController();
   double? _latitude = 37.7749;
   double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
@@ -30,23 +27,16 @@ class _PublishScreenState extends State<FilterScreen> {
   DateTime? _endTime;
   final FocusNode _addressFocusNode = FocusNode();
   final GlobalKey _addressKey = GlobalKey();
-  // For overlay/autocomplete
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
-
   List<dynamic> _placePredictions = [];
-
-  // Replace with your actual Google Places API key
   static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
-
-  // Debounce timer to avoid flooding API
   Timer? _debounce;
+  late String _userId = "";
 
   @override
   void dispose() {
     _addressController.dispose();
-    _ownerController.dispose();
-    _timePeriodController.dispose();
     _debounce?.cancel();
     _removeOverlay();
     super.dispose();
@@ -71,21 +61,16 @@ class _PublishScreenState extends State<FilterScreen> {
         '?input=${Uri.encodeComponent(input)}'
         '&key=$googlePlacesApiKey'
         '&types=address';
-    print('Fetching predictions for: $input');
 
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-      print(json['status']);
-
       if (json['status'] == 'OK') {
         _placePredictions = json['predictions'];
       } else {
         _placePredictions = [];
       }
     } catch (e) {
-      print('Prediction fetch error: $e');
-
       _placePredictions = [];
     }
 
@@ -116,7 +101,6 @@ class _PublishScreenState extends State<FilterScreen> {
           _placePredictions = [];
         });
 
-        // Move map camera to selected location
         if (_mapController != null) {
           _mapController!.animateCamera(
             CameraUpdate.newLatLng(LatLng(lat, lng)),
@@ -215,24 +199,22 @@ class _PublishScreenState extends State<FilterScreen> {
     );
   }
 
-  // Async method to load user ID from SharedPreferences
   Future<void> _loadUser() async {
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString('user');
     final decoded = jsonDecode(userJson!);
     setState(() {
-      _userId = decoded['id']; // Assuming the JSON contains an "id" field
+      _userId = decoded['id'];
     });
   }
 
   @override
   void initState() {
     super.initState();
-    _loadUser(); // ✅ call async method without await
+    _loadUser();
 
     _addressFocusNode.addListener(() {
       if (!_addressFocusNode.hasFocus) {
-        // Hide dropdown when field loses focus
         Future.delayed(Duration(milliseconds: 200), () {
           _removeOverlay();
         });
@@ -242,15 +224,15 @@ class _PublishScreenState extends State<FilterScreen> {
     });
   }
 
-  late String _userId = "";
-
   @override
   Widget build(BuildContext context) {
-    if (_userId == null) {
+    bool _isLoading = false;
+
+    if (_userId == "") {
       return const Center(child: CircularProgressIndicator());
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Publish Parking')),
+      appBar: AppBar(title: const Text('Find Parking')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Form(
@@ -276,9 +258,7 @@ class _PublishScreenState extends State<FilterScreen> {
                     onChanged: _onAddressChanged,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 Row(
                   children: [
                     Expanded(
@@ -347,29 +327,62 @@ class _PublishScreenState extends State<FilterScreen> {
                   'Selected: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
                 ),
                 const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (_formKey.currentState!.validate() &&
-                        _latitude != null &&
-                        _longitude != null &&
-                        _startTime != null &&
-                        _endTime != null) {
 
-                      final place = ParkingPlace(
-                        address: _addressController.text,
-                        owner: _userId,
-                        startTime: _startTime!.toIso8601String(),
-                        endTime: _endTime!.toIso8601String(),
-                        isConnectedToElectricity: _isConnectedToElectricity,
-                        latitude: _latitude!,
-                        longitude: _longitude!,
-                      );
-                      print(place);
-                      await ParkingService().addParkingPlace(place);
-                      if (mounted) Navigator.pop(context);
-                    }
-                  },
-                  child: const Text('Submit'),
+                ElevatedButton(
+                  onPressed:
+                      _isLoading
+                          ? null
+                          : () async {
+                            if (!_formKey.currentState!.validate() ||
+                                _latitude == null ||
+                                _longitude == null ||
+                                _startTime == null ||
+                                _endTime == null) {
+                              return;
+                            }
+
+                            setState(() => _isLoading = true);
+
+                            try {
+                              final parkingService =
+                                  ParkingService(); // Or use ref.read if using Riverpod
+
+                              final results = await parkingService
+                                  .fetchParkingPlacesByLocation(
+                                    latitude: _latitude!,
+                                    longitude: _longitude!,
+                                    startTime: _startTime!,
+                                    endTime: _endTime!,
+                                  );
+
+                              if (!mounted) return;
+
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder:
+                                      (_) => ResultListScreen(results: results),
+                                ),
+                              );
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Error: ${e.toString()}'),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _isLoading = false);
+                            }
+                          },
+                  child:
+                      _isLoading
+                          ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                          : const Text('Submit'),
                 ),
               ],
             ),
@@ -379,3 +392,36 @@ class _PublishScreenState extends State<FilterScreen> {
     );
   }
 }
+
+
+class ResultListScreen extends StatelessWidget {
+  final List<ParkingPlace> results;
+
+  const ResultListScreen({super.key, required this.results});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Available Parking Places')),
+      body: results.isEmpty
+          ? const Center(child: Text('No results found.'))
+          : ListView.builder(
+              itemCount: results.length,
+              itemBuilder: (context, index) {
+                final item = results[index];
+                return ListTile(
+                  title: Text(item.address),
+                  subtitle: Text(
+                    'Lat: ${item.latitude.toStringAsFixed(4)}, '
+                    'Lng: ${item.longitude.toStringAsFixed(4)}',
+                  ),
+                  trailing: item.isConnectedToElectricity
+                      ? const Icon(Icons.electrical_services)
+                      : null,
+                );
+              },
+            ),
+    );
+  }
+}
+

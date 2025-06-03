@@ -76,7 +76,6 @@ class _PublishScreenState extends State<PublishScreen> {
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-      print(json['status']);
 
       if (json['status'] == 'OK') {
         _placePredictions = json['predictions'];
@@ -84,6 +83,20 @@ class _PublishScreenState extends State<PublishScreen> {
         _placePredictions = [];
       }
     } catch (e) {
+      showDialog(
+        context: context,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('Error'),
+              content: Text('Something went wrong:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+      );
       print('Prediction fetch error: $e');
 
       _placePredictions = [];
@@ -124,6 +137,20 @@ class _PublishScreenState extends State<PublishScreen> {
         }
       }
     } catch (e) {
+      showDialog(
+        context: context,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('Error'),
+              content: Text('Something went wrong:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+      );
       print('Place details error: $e');
     }
   }
@@ -354,7 +381,6 @@ class _PublishScreenState extends State<PublishScreen> {
                         _longitude != null &&
                         _startTime != null &&
                         _endTime != null) {
-
                       final place = ParkingPlace(
                         address: _addressController.text,
                         owner: _userId,
@@ -367,6 +393,23 @@ class _PublishScreenState extends State<PublishScreen> {
                       print(place);
                       await ParkingService().addParkingPlace(place);
                       if (mounted) Navigator.pop(context);
+                           showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: Text('Success' ),
+                            content: Text(
+                                 'Parking place published successfully!'
+                                ),
+                            actions: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop(); // Close dialog
+                                },
+                                child: const Text('OK'),
+                              ),
+                            ],
+                          ),
+                        );
                     }
                   },
                   child: const Text('Submit'),

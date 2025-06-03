@@ -18,4 +18,28 @@ class ParkingService {
       throw Exception('Failed to create parking place: ${response.body}');
     }
   }
+
+  Future<List<ParkingPlace>> fetchParkingPlacesByLocation({
+    required double latitude,
+    required double longitude,
+    required DateTime startTime,
+    required DateTime endTime,
+  }) async {
+    final url = Uri.parse(
+      '${AppConfig.baseUrl}/parking_place/searchByCoordinatot'
+      '?latitude=$latitude'
+      '&longitude=$longitude'
+      '&start_time=${startTime.toIso8601String()}'
+      '&end_time=${endTime.toIso8601String()}',
+    );
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      return data.map((json) => ParkingPlace.fromJson(json)).toList();
+    } else {
+      throw Exception('Failed to fetch parking places: ${response.body}');
+    }
+  }
 }

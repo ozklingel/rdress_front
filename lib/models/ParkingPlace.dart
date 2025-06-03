@@ -28,4 +28,17 @@ class ParkingPlace {
       'longitude': longitude,
     };
   }
+
+  factory ParkingPlace.fromJson(Map<String, dynamic> json) {
+    print(json);
+    return ParkingPlace(
+      address: json['address'] as String,
+      owner: json['owner'] as String,
+      startTime: json['start_time'] as String,
+      endTime: json['end_time'] as String,
+      isConnectedToElectricity: json['is_connected_to_electricity'] as bool,
+      latitude: (json['latitude'] as num).toDouble(),
+      longitude: (json['longitude'] as num).toDouble(),
+    );
+  }
 }
