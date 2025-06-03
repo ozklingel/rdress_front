@@ -61,9 +61,9 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
 
     final Uri whatsappUrl = Uri.parse('https://wa.me/$phone');
     print(whatsappUrl);
-    if (await canLaunchUrl(whatsappUrl)) {
+    try {
       await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
-    } else {
+    } catch (e) {
       _showError(context, 'Could not launch WhatsApp');
     }
   }

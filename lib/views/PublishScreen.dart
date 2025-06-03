@@ -390,7 +390,6 @@ class _PublishScreenState extends State<PublishScreen> {
                         latitude: _latitude!,
                         longitude: _longitude!,
                       );
-                      print(place);
                       await ParkingService().addParkingPlace(place);
                       if (mounted) Navigator.pop(context);
                            showDialog(
