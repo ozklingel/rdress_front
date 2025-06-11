@@ -26,7 +26,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     if (context.mounted) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const SignInPage()),
+        MaterialPageRoute(builder: (_) => const StartScreen()),
       );
     }
   }
