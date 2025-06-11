@@ -5,6 +5,7 @@ import 'package:parkit_front/services/userService.dart';
 import '../views/FilterScreen.dart';
 import '../views/PublishScreen.dart';
 import '../views/SignInPage.dart';
+import '../views/SignUpPage.dart'; 
 
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
@@ -91,6 +92,16 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                     );
                   },
                   child: const Text('Sign In'),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SignUpPage()),
+                    );
+                  },
+                  child: const Text('Sign Up'),
                 ),
               ],
             );

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "442042993729",
+    "project_id": "parkit-1ee12",
+    "storage_bucket": "parkit-1ee12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:442042993729:android:8b677f407535a4d1c34ac0",
+        "android_client_info": {
+          "package_name": "com.example.parkit_front"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7OCnlTH5ZmUtBgp9pnfQnuFr2vVei8sA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:442042993729:android:9e40b8f6b53c5439c34ac0",
+        "android_client_info": {
+          "package_name": "com.parkit.chat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7OCnlTH5ZmUtBgp9pnfQnuFr2vVei8sA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
+import 'package:parkit_front/views/chat_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ResultListScreen extends StatelessWidget {
@@ -130,6 +134,26 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                 label: const Text('Call Owner (WhatsApp)'),
                 onPressed: () => _contactOwnerViaWhatsApp(context),
               ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final userJson = prefs.getString('user');
+                final decoded = jsonDecode(userJson!);
+                var _userId = decoded['id'];
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder:
+                        (_) => ChatScreen(
+                          ownerId: parkingPlace.owner,
+                          currentUserId:
+                              _userId, // Replace this with actual current user ID
+                        ),
+                  ),
+                );
+              },
+              child: const Text('Chat with Owner'),
             ),
           ],
         ),

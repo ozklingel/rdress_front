@@ -392,23 +392,24 @@ class _PublishScreenState extends State<PublishScreen> {
                       );
                       await ParkingService().addParkingPlace(place);
                       if (mounted) Navigator.pop(context);
-                           showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text('Success' ),
-                            content: Text(
-                                 'Parking place published successfully!'
-                                ),
-                            actions: [
-                              TextButton(
-                                onPressed: () {
-                                  Navigator.of(context).pop(); // Close dialog
-                                },
-                                child: const Text('OK'),
+                      showDialog(
+                        context: context,
+                        builder:
+                            (context) => AlertDialog(
+                              title: Text('Success'),
+                              content: Text(
+                                'Parking place published successfully!',
                               ),
-                            ],
-                          ),
-                        );
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop(); // Close dialog
+                                  },
+                                  child: const Text('OK'),
+                                ),
+                              ],
+                            ),
+                      );
                     }
                   },
                   child: const Text('Submit'),

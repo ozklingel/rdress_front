@@ -39,7 +39,9 @@ dependencies:
   google_maps_flutter: ^2.2.1
   shared_preferences: ^2.2.2
   url_launcher: ^6.1.7
-
+  firebase_core: ^2.14.0
+  cloud_firestore: ^4.7.0
+  # cloud_firestore: ^4.16.0
   # flutter_typeahead: ^4.8.0
   # http: ^0.13.6   # match flutter_map compatibility
   flutter_dotenv: ^5.1.0
