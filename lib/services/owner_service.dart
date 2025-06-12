@@ -21,4 +21,23 @@ class OwnerService {
       return null;
     }
   }
+
+  static Future<String?> fetchOwnerName(String ownerId) async {
+    final Uri url = Uri.parse('${AppConfig.baseUrl}/users/$ownerId');
+
+    try {
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        return data['username'] as String?;
+      } else {
+        print('Failed to fetch owner: ${response.statusCode}, $ownerId');
+        return null;
+      }
+    } catch (e) {
+      print('Error fetching owner: $e');
+      return null;
+    }
+  }
 }

@@ -34,22 +34,32 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
-  void sendMessage() {
-    final text = messageController.text.trim();
-    if (text.isEmpty) return;
+void sendMessage() {
+  final text = messageController.text.trim();
+  if (text.isEmpty) return;
 
-    FirebaseFirestore.instance
-        .collection('chats')
-        .doc(chatId)
-        .collection('messages')
-        .add({
-          'sender': widget.currentUserId,
-          'text': text,
-          'timestamp': FieldValue.serverTimestamp(),
-        });
+  final chatRef =
+      FirebaseFirestore.instance.collection('chats').doc(chatId);
 
-    messageController.clear();
-  }
+  final messageData = {
+    'sender': widget.currentUserId,
+    'text': text,
+    'timestamp': FieldValue.serverTimestamp(),
+  };
+
+  // Save the message
+  chatRef.collection('messages').add(messageData);
+
+  // Save or update the chat metadata (used by ChatListScreen)
+  chatRef.set({
+    'participants': [widget.currentUserId, widget.ownerId],
+    'lastMessage': text,
+    'lastUpdated': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+
+  messageController.clear();
+}
+
 
   @override
   Widget build(BuildContext context) {
