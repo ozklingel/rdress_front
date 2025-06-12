@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:parkit_front/services/userService.dart';
-import '../views/FilterScreen.dart';
-import '../views/PublishScreen.dart';
-import '../views/SignInPage.dart';
-import '../views/SignUpPage.dart'; 
+import 'search/FilterScreen.dart';
+import 'publish/PublishScreen.dart';
+import 'auth/SignInPage.dart';
+import 'auth/SignUpPage.dart';
 
 class StartScreen extends ConsumerStatefulWidget {
   const StartScreen({super.key});
@@ -66,6 +67,18 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                     );
                   },
                   child: const Text('Search Parking'),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChatListScreen(currentUserId: user.id),
+                      ),
+                    );
+                  },
+                  child: const Text('My Chats'),
                 ),
                 const SizedBox(height: 20),
                 ElevatedButton(

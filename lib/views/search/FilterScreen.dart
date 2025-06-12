@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/ParkingService.dart';
-import 'package:parkit_front/views/ResultListScreen.dart';
+import 'package:parkit_front/views/search/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/ParkingPlace.dart';
+import '../../models/ParkingPlace.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 

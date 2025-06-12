@@ -33,8 +33,7 @@ class _SignUpPageState extends State<SignUpPage> {
       'password': _passwordController.text,
       'phone_number': int.tryParse(_phoneController.text) ?? 0,
     });
-    print(body);
-    print(url);
+  
 
     try {
       final response = await http.post(
@@ -42,8 +41,7 @@ class _SignUpPageState extends State<SignUpPage> {
         headers: {'Content-Type': 'application/json'},
         body: body,
       );
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response.body}');
+
       if (response.statusCode == 201) {
         // Success: maybe navigate or show success dialog
         ScaffoldMessenger.of(

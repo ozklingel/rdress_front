@@ -5,8 +5,8 @@ import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/StartScreen.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/user.dart';
-import '../services/userService.dart'; // Make sure this is where userProvider is defined
+import '../../models/user.dart';
+import '../../services/userService.dart'; // Make sure this is where userProvider is defined
 
 class SignInPage extends ConsumerStatefulWidget {
   const SignInPage({super.key});
