@@ -6,7 +6,6 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/ParkingService.dart';
 import 'package:parkit_front/views/search/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../models/ParkingPlace.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
@@ -34,6 +33,7 @@ class _PublishScreenState extends State<FilterScreen> {
   static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
   Timer? _debounce;
   late String _userId = "";
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -56,7 +56,7 @@ class _PublishScreenState extends State<FilterScreen> {
       _updateOverlay();
       return;
     }
-
+    setState(() => _isLoading = true);
     final String url =
         'https://maps.googleapis.com/maps/api/place/autocomplete/json'
         '?input=${Uri.encodeComponent(input)}'
@@ -67,6 +67,7 @@ class _PublishScreenState extends State<FilterScreen> {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
       if (json['status'] == 'OK') {
+        setState(() => _isLoading = false);
         _placePredictions = json['predictions'];
       } else {
         _placePredictions = [];
@@ -227,165 +228,183 @@ class _PublishScreenState extends State<FilterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    bool _isLoading = false;
-
     if (_userId == "") {
       return const Center(child: CircularProgressIndicator());
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Find Parking')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                CompositedTransformTarget(
-                  link: _layerLink,
-                  child: TextFormField(
-                    key: _addressKey,
-                    focusNode: _addressFocusNode,
-                    controller: _addressController,
-                    decoration: const InputDecoration(
-                      labelText: 'Address',
-                      suffixIcon: Icon(Icons.search),
+
+    return Directionality(
+      // Enables Hebrew layout
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('חיפוש חניה')),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CompositedTransformTarget(
+                    link: _layerLink,
+                    child: TextFormField(
+                      key: _addressKey,
+                      focusNode: _addressFocusNode,
+                      controller: _addressController,
+                      decoration: const InputDecoration(
+                        labelText: 'כתובת',
+                        suffixIcon: Icon(Icons.search),
+                      ),
+                      validator:
+                          (value) =>
+                              value == null || value.isEmpty
+                                  ? 'אנא הזן כתובת'
+                                  : null,
+                      onChanged: _onAddressChanged,
                     ),
-                    validator:
-                        (value) =>
-                            value == null || value.isEmpty
-                                ? 'Enter address'
-                                : null,
-                    onChanged: _onAddressChanged,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final picked = await _pickDateTime(
-                            context,
-                            _startTime,
-                          );
-                          if (picked != null)
-                            setState(() => _startTime = picked);
-                        },
-                        child: Text(
-                          _startTime != null
-                              ? 'Start: ${_startTime!.toLocal()}'
-                              : 'Pick Start Time',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final picked = await _pickDateTime(context, _endTime);
-                          if (picked != null) setState(() => _endTime = picked);
-                        },
-                        child: Text(
-                          _endTime != null
-                              ? 'End: ${_endTime!.toLocal()}'
-                              : 'Pick End Time',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SwitchListTile(
-                  title: const Text('Connected to Electricity'),
-                  value: _isConnectedToElectricity,
-                  onChanged:
-                      (val) => setState(() => _isConnectedToElectricity = val),
-                ),
-                const SizedBox(height: 16),
-                const Text('Tap on map to set location:'),
-                SizedBox(
-                  height: 200,
-                  child: GoogleMap(
-                    onMapCreated: (controller) {
-                      _mapController = controller;
-                    },
-                    initialCameraPosition: CameraPosition(
-                      target: LatLng(_latitude!, _longitude!),
-                      zoom: 14,
-                    ),
-                    onTap: _onMapTap,
-                    markers: {
-                      Marker(
-                        markerId: const MarkerId('selected-location'),
-                        position: LatLng(_latitude!, _longitude!),
-                      ),
-                    },
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Selected: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                ),
-                const SizedBox(height: 20),
-
-                ElevatedButton(
-                  onPressed:
-                      _isLoading
-                          ? null
-                          : () async {
-                            if (!_formKey.currentState!.validate() ||
-                                _latitude == null ||
-                                _longitude == null ||
-                                _startTime == null ||
-                                _endTime == null) {
-                              return;
-                            }
-
-                            setState(() => _isLoading = true);
-
-                            try {
-                              final parkingService =
-                                  ParkingService(); // Or use ref.read if using Riverpod
-
-                              final results = await parkingService
-                                  .fetchParkingPlacesByLocation(
-                                    latitude: _latitude!,
-                                    longitude: _longitude!,
-                                    startTime: _startTime!,
-                                    endTime: _endTime!,
-                                  );
-
-                              if (!mounted) return;
-
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder:
-                                      (_) => ResultListScreen(results: results),
-                                ),
-                              );
-                            } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Error: ${e.toString()}'),
-                                  ),
-                                );
-                              }
-                            } finally {
-                              if (mounted) setState(() => _isLoading = false);
-                            }
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.access_time),
+                          onPressed: () async {
+                            final picked = await _pickDateTime(
+                              context,
+                              _startTime,
+                            );
+                            if (picked != null)
+                              setState(() => _startTime = picked);
                           },
-                  child:
-                      _isLoading
-                          ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                          : const Text('Submit'),
-                ),
-              ],
+                          label: Text(
+                            _startTime != null
+                                ? 'התחלה: ${_startTime!.toLocal()}'
+                                : 'בחר זמן התחלה',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.access_time_filled),
+                          onPressed: () async {
+                            final picked = await _pickDateTime(
+                              context,
+                              _endTime,
+                            );
+                            if (picked != null)
+                              setState(() => _endTime = picked);
+                          },
+                          label: Text(
+                            _endTime != null
+                                ? 'סיום: ${_endTime!.toLocal()}'
+                                : 'בחר זמן סיום',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    title: const Text('מחובר לחשמל'),
+                    value: _isConnectedToElectricity,
+                    onChanged:
+                        (val) =>
+                            setState(() => _isConnectedToElectricity = val),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('לחץ על המפה כדי לבחור מיקום:'),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 400,
+                    child: GoogleMap(
+                      onMapCreated: (controller) {
+                        _mapController = controller;
+                      },
+                      initialCameraPosition: CameraPosition(
+                        target: LatLng(_latitude!, _longitude!),
+                        zoom: 14,
+                      ),
+                      onTap: _onMapTap,
+                      markers: {
+                        Marker(
+                          markerId: const MarkerId('selected-location'),
+                          position: LatLng(_latitude!, _longitude!),
+                        ),
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                  ),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: ElevatedButton.icon(
+                      icon:
+                          _isLoading
+                              ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : const Icon(Icons.send),
+                      label: Text(_isLoading ? '' : 'שלח'),
+                      onPressed:
+                          _isLoading
+                              ? null
+                              : () async {
+                                if (!_formKey.currentState!.validate() ||
+                                    _latitude == null ||
+                                    _longitude == null ||
+                                    _startTime == null ||
+                                    _endTime == null) {
+                                  return;
+                                }
+
+                                setState(() => _isLoading = true);
+
+                                try {
+                                  final parkingService = ParkingService();
+
+                                  final results = await parkingService
+                                      .fetchParkingPlacesByLocation(
+                                        latitude: _latitude!,
+                                        longitude: _longitude!,
+                                        startTime: _startTime!,
+                                        endTime: _endTime!,
+                                      );
+
+                                  if (!mounted) return;
+
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder:
+                                          (_) => ResultListScreen(
+                                            results: results,
+                                          ),
+                                    ),
+                                  );
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('שגיאה: ${e.toString()}'),
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted)
+                                    setState(() => _isLoading = false);
+                                }
+                              },
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -393,6 +412,3 @@ class _PublishScreenState extends State<FilterScreen> {
     );
   }
 }
-
-
-

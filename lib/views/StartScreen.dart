@@ -68,7 +68,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Colors.grey[100],
-        appBar: AppBar(title: const Text('מחפש חניה'), centerTitle: true),
+        appBar: AppBar(title: const Text('Parkit'), centerTitle: true),
         body: Center(
           child: userAsync.when(
             data: (user) {
