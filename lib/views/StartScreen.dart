@@ -20,8 +20,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('user');
     await prefs.remove('userId');
-
-    // Invalidate the userProvider so it no longer returns user data
     ref.invalidate(userProvider);
 
     if (context.mounted) {
@@ -32,93 +30,154 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     }
   }
 
+  Widget buildFriendlyButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color color = Colors.blue,
+    bool isDanger = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 60,
+        child: ElevatedButton.icon(
+          icon: Icon(icon, size: 24),
+          label: Text(label, style: const TextStyle(fontSize: 18)),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isDanger ? Colors.red : color,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            elevation: 4,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+          ),
+          onPressed: onPressed,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final userAsync = ref.watch(userProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Parking Finder')),
-      body: Center(
-        child: userAsync.when(
-          data: (user) {
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Hello, ${user.username}!',
-                  style: const TextStyle(fontSize: 24),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Colors.grey[100],
+        appBar: AppBar(title: const Text('מחפש חניה'), centerTitle: true),
+        body: Center(
+          child: userAsync.when(
+            data: (user) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Card(
+                  elevation: 6,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'שלום, ${user.username} 👋',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        buildFriendlyButton(
+                          label: 'פרסם חניה',
+                          icon: Icons.publish,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const PublishScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        buildFriendlyButton(
+                          label: 'חפש חניה',
+                          icon: Icons.search,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const FilterScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        buildFriendlyButton(
+                          label: 'הצ\'אטים שלי',
+                          icon: Icons.chat,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) =>
+                                        ChatListScreen(currentUserId: user.id),
+                              ),
+                            );
+                          },
+                        ),
+                        buildFriendlyButton(
+                          label: 'התנתק',
+                          icon: Icons.logout,
+                          isDanger: true,
+                          onPressed: _logout,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 40),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const PublishScreen()),
-                    );
-                  },
-                  child: const Text('Publish Parking'),
+              );
+            },
+            loading: () => const CircularProgressIndicator(),
+            error: (err, stack) {
+              return Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('שלום אורח!', style: TextStyle(fontSize: 24)),
+                    const SizedBox(height: 30),
+                    buildFriendlyButton(
+                      label: 'התחברות',
+                      icon: Icons.login,
+                      onPressed: () {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SignInPage()),
+                        );
+                      },
+                    ),
+                    buildFriendlyButton(
+                      label: 'הרשמה',
+                      icon: Icons.person_add,
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SignUpPage()),
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const FilterScreen()),
-                    );
-                  },
-                  child: const Text('Search Parking'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChatListScreen(currentUserId: user.id),
-                      ),
-                    );
-                  },
-                  child: const Text('My Chats'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: _logout,
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                  child: const Text('Log Out'),
-                ),
-              ],
-            );
-          },
-          loading: () => const CircularProgressIndicator(),
-          error: (err, stack) {
-            print('userProvider error: $err');
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text('Hello, Guest!', style: TextStyle(fontSize: 24)),
-                const SizedBox(height: 40),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SignInPage()),
-                    );
-                  },
-                  child: const Text('Sign In'),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SignUpPage()),
-                    );
-                  },
-                  child: const Text('Sign Up'),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
