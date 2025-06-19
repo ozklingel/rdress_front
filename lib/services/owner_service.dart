@@ -40,4 +40,16 @@ class OwnerService {
       return null;
     }
   }
+static Future<bool> sendNotificationToOwner(String ownerId) async {
+  final url = Uri.parse('${AppConfig.baseUrl}/noti/send-notification'); // ← ✅ your machine's IP
+  print(ownerId);
+  final response = await http.post(
+    url,
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({'ownerId': ownerId}),
+  );
+  return response.statusCode == 200;
+}
+
+
 }

@@ -1,6 +1,6 @@
-
 import 'dart:convert';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
@@ -29,6 +29,21 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
       await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
     } catch (e) {
       _showError(context, 'Could not launch WhatsApp');
+    }
+  }
+
+  Future<void> _sendNotificationToOwner(BuildContext context) async {
+    final success = await OwnerService.sendNotificationToOwner(
+      parkingPlace.owner,
+    );
+    print("My FCM token: ${await FirebaseMessaging.instance.getToken()}");
+
+    if (success) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('הנוטיפיקציה נשלחה בהצלחה')));
+    } else {
+      _showError(context, 'שליחת הנוטיפיקציה נכשלה');
     }
   }
 
@@ -95,6 +110,15 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                 onPressed: () => _contactOwnerViaWhatsApp(context),
               ),
             ),
+            const SizedBox(height: 8),
+            Center(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.notifications),
+                label: const Text('שלח נוטיפיקציה לבעל המקום'),
+                onPressed: () => _sendNotificationToOwner(context),
+              ),
+            ),
+
             ElevatedButton(
               onPressed: () async {
                 final prefs = await SharedPreferences.getInstance();
