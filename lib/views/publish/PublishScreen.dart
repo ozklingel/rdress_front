@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:parkit_front/services/userService.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/ParkingPlace.dart';
 import '../../services/ParkingService.dart';
@@ -269,6 +270,83 @@ class _PublishScreenState extends State<PublishScreen> {
   }
 
   late String _userId = "";
+  final TextEditingController _groupSearchController = TextEditingController();
+  List<Map<String, dynamic>> _groupSuggestions = [];
+  bool _showGroupSuggestions = false;
+  Map<String, dynamic>? _selectedGroup;
+  Widget _buildGroupAutocomplete() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: _groupSearchController,
+          textAlign: TextAlign.right,
+          decoration: InputDecoration(
+            labelText: 'בחר קבוצה לפרסום',
+            suffixIcon:
+                _showGroupSuggestions
+                    ? IconButton(
+                      icon: Icon(Icons.close),
+                      onPressed: () {
+                        setState(() {
+                          _groupSearchController.clear();
+                          _groupSuggestions.clear();
+                          _showGroupSuggestions = false;
+                          _selectedGroup = null;
+                        });
+                      },
+                    )
+                    : null,
+          ),
+          validator: (val) => (_selectedGroup == null) ? 'אנא בחר קבוצה' : null,
+          onChanged: (val) async {
+            if (val.length < 2) {
+              setState(() {
+                _groupSuggestions = [];
+                _showGroupSuggestions = false;
+                _selectedGroup = null;
+              });
+              return;
+            }
+            // Fetch groups
+            final groups = await searchGroupsByName(val);
+            setState(() {
+              _groupSuggestions = groups;
+              _showGroupSuggestions = groups.isNotEmpty;
+              _selectedGroup = null;
+            });
+          },
+        ),
+        if (_showGroupSuggestions)
+          Container(
+            height: 150,
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              color: Colors.white,
+            ),
+            child: ListView.builder(
+              itemCount: _groupSuggestions.length,
+              itemBuilder: (context, index) {
+                final group = _groupSuggestions[index];
+                return ListTile(
+                  title: Text(group['name'], textAlign: TextAlign.right),
+                  onTap: () {
+                    setState(() {
+                      _groupSearchController.text = group['name'];
+                      _selectedGroup = group;
+                      _showGroupSuggestions = false;
+                      _groupSuggestions = [];
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -287,6 +365,8 @@ class _PublishScreenState extends State<PublishScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _buildGroupAutocomplete(), // here!
+
                   CompositedTransformTarget(
                     link: _layerLink,
                     child: TextFormField(

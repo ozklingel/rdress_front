@@ -5,9 +5,6 @@ import 'package:parkit_front/const/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:firebase_messaging/firebase_messaging.dart';
 
 final userProvider = FutureProvider<User>((ref) async {
   final prefs = await SharedPreferences.getInstance();
@@ -41,6 +38,30 @@ final userProvider = FutureProvider<User>((ref) async {
     throw Exception('Failed to load user');
   }
 });
+Future<List<Map<String, dynamic>>> searchGroupsByName(String query) async {
+  final prefs = await SharedPreferences.getInstance();
+  final userId = prefs.getString('userId');
+
+  final url = Uri.parse(
+    '${AppConfig.baseUrl}/users/$userId/groups?search=$query',
+  );
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final List data = json.decode(response.body);
+
+    return data
+        .cast<Map<String, dynamic>>()
+        .where(
+          (group) => group['name'].toString().toLowerCase().contains(
+            query.toLowerCase(),
+          ),
+        )
+        .toList();
+  } else {
+    throw Exception('Failed to load groups');
+  }
+}
 
 // Call this after user logs in
 Future<void> saveTokenToServer(String userId) async {
@@ -62,3 +83,36 @@ Future<void> saveTokenToServer(String userId) async {
     }
   }
 }
+
+Future<bool> createGroup(String name, String ownerId) async {
+  final response = await http.post(
+    Uri.parse('${AppConfig.baseUrl}/users/create_group'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode({'name': name, 'owner_id': ownerId}),
+  );
+  return response.statusCode == 200 || response.statusCode == 201;
+}
+
+Future<List<Map<String, dynamic>>> searchUsersByName(String query) async {
+  final url = Uri.parse('${AppConfig.baseUrl}/users?search=$query');
+  final response = await http.get(url);
+
+  if (response.statusCode == 200) {
+    final List data = json.decode(response.body);
+    return data.cast<Map<String, dynamic>>();
+  } else {
+    throw Exception('Failed to search users');
+  }
+}
+
+Future<bool> addUserToGroup(String groupId, String userId) async {
+  final url = Uri.parse('${AppConfig.baseUrl}/users/$groupId/add-member');
+  final response = await http.post(
+    url,
+    headers: {'Content-Type': 'application/json'},
+    body: json.encode({'user_id': userId}),
+  );
+  return response.statusCode == 200;
+}
+
+
