@@ -1,54 +1,59 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:parkit_front/models/NotificationItem.dart';
+import 'package:parkit_front/services/NotificationService.dart';
 
-class NotificationsScreen extends StatelessWidget {
-  final String userId;
 
-  const NotificationsScreen({super.key, required this.userId});
+class NotificationScreen extends StatefulWidget {
+  final String ownerId;
+
+  const NotificationScreen({Key? key, required this.ownerId}) : super(key: key);
+
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends State<NotificationScreen> {
+  late Future<List<NotificationItem>> _futureNotifications;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureNotifications = NotificationService.fetchNotifications(widget.ownerId);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('התראות')),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('notifications')
-            .where('userId', isEqualTo: userId)
-            .orderBy('timestamp', descending: true)
-            .snapshots(),
+      appBar: AppBar(title: Text("הודעות")),
+      body: FutureBuilder<List<NotificationItem>>(
+        future: _futureNotifications,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            print("Snapshot error: ${snapshot.error}");
-
-            return const Center(child: Text('שגיאה בטעינת ההתראות'));
-          }
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            return Center(child: Text("שגיאה: ${snapshot.error}"));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text("אין הודעות."));
           }
 
-          final docs = snapshot.data!.docs;
-          if (docs.isEmpty) {
-            return const Center(child: Text('אין התראות כרגע'));
-          }
-
+          final notifications = snapshot.data!;
           return ListView.builder(
-            itemCount: docs.length,
+            itemCount: notifications.length,
             itemBuilder: (context, index) {
-              final data = docs[index].data() as Map<String, dynamic>;
-              final title = data['title'] ?? 'כותרת';
-              final body = data['body'] ?? 'תוכן';
-              final timestamp = data['timestamp']?.toDate();
-
-              return ListTile(
-                leading: const Icon(Icons.notifications),
-                title: Text(title),
-                subtitle: Text(body),
-                trailing: timestamp != null
-                    ? Text(
-                        '${timestamp.day}/${timestamp.month}/${timestamp.year}',
-                        style: const TextStyle(fontSize: 12),
-                      )
-                    : null,
+              final n = notifications[index];
+              return Card(
+                margin: const EdgeInsets.all(8),
+                child: ListTile(
+                  title: Text(n.title),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(n.body),
+                      const SizedBox(height: 5),
+                      Text(n.createdAt, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    ],
+                  ),
+                ),
               );
             },
           );

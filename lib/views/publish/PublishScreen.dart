@@ -1,6 +1,7 @@
 // unchanged imports
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/userService.dart';
@@ -9,6 +10,8 @@ import '../../models/ParkingPlace.dart';
 import '../../services/ParkingService.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:parkit_front/const/constants.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -41,6 +44,18 @@ class _PublishScreenState extends State<PublishScreen> {
   List<Map<String, dynamic>> _groupSuggestions = [];
   bool _showGroupSuggestions = false;
   Map<String, dynamic>? _selectedGroup;
+  final TextEditingController _descriptionController = TextEditingController();
+  File? _selectedImage;
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null) {
+      setState(() {
+        _selectedImage = File(pickedFile.path);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -109,16 +124,17 @@ class _PublishScreenState extends State<PublishScreen> {
     } catch (e) {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('שגיאה'),
-          content: Text('אירעה שגיאה:\n$e'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('אישור'),
+        builder:
+            (context) => AlertDialog(
+              title: const Text('שגיאה'),
+              content: Text('אירעה שגיאה:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('אישור'),
+                ),
+              ],
             ),
-          ],
-        ),
       );
       _placePredictions = [];
     }
@@ -159,16 +175,17 @@ class _PublishScreenState extends State<PublishScreen> {
     } catch (e) {
       showDialog(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('שגיאה'),
-          content: Text('אירעה שגיאה:\n$e'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('אישור'),
+        builder:
+            (context) => AlertDialog(
+              title: const Text('שגיאה'),
+              content: Text('אירעה שגיאה:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('אישור'),
+                ),
+              ],
             ),
-          ],
-        ),
       );
     }
   }
@@ -180,7 +197,10 @@ class _PublishScreenState extends State<PublishScreen> {
     });
   }
 
-  Future<DateTime?> _pickDateTime(BuildContext context, DateTime? initial) async {
+  Future<DateTime?> _pickDateTime(
+    BuildContext context,
+    DateTime? initial,
+  ) async {
     final date = await showDatePicker(
       context: context,
       initialDate: initial ?? DateTime.now(),
@@ -222,39 +242,47 @@ class _PublishScreenState extends State<PublishScreen> {
   }
 
   OverlayEntry _createOverlayEntry() {
-    RenderBox renderBox = _addressKey.currentContext!.findRenderObject() as RenderBox;
+    RenderBox renderBox =
+        _addressKey.currentContext!.findRenderObject() as RenderBox;
     var size = renderBox.size;
     var offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder: (context) => Positioned(
-        width: size.width,
-        left: offset.dx,
-        top: offset.dy + size.height + 5.0,
-        child: CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          offset: Offset(0.0, size.height + 5),
-          child: Material(
-            elevation: 4.0,
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              itemCount: _placePredictions.length,
-              itemBuilder: (context, index) {
-                final prediction = _placePredictions[index];
-                return ListTile(
-                  title: Text(prediction['description'], textDirection: TextDirection.rtl),
-                  onTap: () {
-                    _selectPlace(prediction['place_id'], prediction['description']);
-                    _addressFocusNode.unfocus();
+      builder:
+          (context) => Positioned(
+            width: size.width,
+            left: offset.dx,
+            top: offset.dy + size.height + 5.0,
+            child: CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              offset: Offset(0.0, size.height + 5),
+              child: Material(
+                elevation: 4.0,
+                child: ListView.builder(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: _placePredictions.length,
+                  itemBuilder: (context, index) {
+                    final prediction = _placePredictions[index];
+                    return ListTile(
+                      title: Text(
+                        prediction['description'],
+                        textDirection: TextDirection.rtl,
+                      ),
+                      onTap: () {
+                        _selectPlace(
+                          prediction['place_id'],
+                          prediction['description'],
+                        );
+                        _addressFocusNode.unfocus();
+                      },
+                    );
                   },
-                );
-              },
+                ),
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -267,19 +295,20 @@ class _PublishScreenState extends State<PublishScreen> {
           textAlign: TextAlign.right,
           decoration: InputDecoration(
             labelText: 'בחר קבוצה לפרסום (לא חובה)',
-            suffixIcon: _showGroupSuggestions
-                ? IconButton(
-                    icon: Icon(Icons.close),
-                    onPressed: () {
-                      setState(() {
-                        _groupSearchController.clear();
-                        _groupSuggestions.clear();
-                        _showGroupSuggestions = false;
-                        _selectedGroup = null;
-                      });
-                    },
-                  )
-                : null,
+            suffixIcon:
+                _showGroupSuggestions
+                    ? IconButton(
+                      icon: Icon(Icons.close),
+                      onPressed: () {
+                        setState(() {
+                          _groupSearchController.clear();
+                          _groupSuggestions.clear();
+                          _showGroupSuggestions = false;
+                          _selectedGroup = null;
+                        });
+                      },
+                    )
+                    : null,
           ),
           validator: (_) => null, // optional
           onChanged: (val) async {
@@ -332,7 +361,8 @@ class _PublishScreenState extends State<PublishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_userId.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_userId.isEmpty)
+      return const Center(child: CircularProgressIndicator());
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -358,7 +388,11 @@ class _PublishScreenState extends State<PublishScreen> {
                         labelText: 'כתובת',
                         suffixIcon: Icon(Icons.search),
                       ),
-                      validator: (value) => value == null || value.isEmpty ? 'אנא הכנס כתובת' : null,
+                      validator:
+                          (value) =>
+                              value == null || value.isEmpty
+                                  ? 'אנא הכנס כתובת'
+                                  : null,
                       onChanged: _onAddressChanged,
                     ),
                   ),
@@ -368,11 +402,17 @@ class _PublishScreenState extends State<PublishScreen> {
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () async {
-                            final picked = await _pickDateTime(context, _startTime);
-                            if (picked != null) setState(() => _startTime = picked);
+                            final picked = await _pickDateTime(
+                              context,
+                              _startTime,
+                            );
+                            if (picked != null)
+                              setState(() => _startTime = picked);
                           },
                           child: Text(
-                            _startTime != null ? 'התחלה: ${_startTime!.toLocal()}' : 'בחר שעת התחלה',
+                            _startTime != null
+                                ? 'התחלה: ${_startTime!.toLocal()}'
+                                : 'בחר שעת התחלה',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -381,26 +421,60 @@ class _PublishScreenState extends State<PublishScreen> {
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () async {
-                            final picked = await _pickDateTime(context, _endTime);
-                            if (picked != null) setState(() => _endTime = picked);
+                            final picked = await _pickDateTime(
+                              context,
+                              _endTime,
+                            );
+                            if (picked != null)
+                              setState(() => _endTime = picked);
                           },
                           child: Text(
-                            _endTime != null ? 'סיום: ${_endTime!.toLocal()}' : 'בחר שעת סיום',
+                            _endTime != null
+                                ? 'סיום: ${_endTime!.toLocal()}'
+                                : 'בחר שעת סיום',
                             textAlign: TextAlign.center,
                           ),
                         ),
                       ),
                     ],
                   ),
+                  TextFormField(
+                    controller: _descriptionController,
+                    decoration: const InputDecoration(labelText: 'תיאור'),
+                    maxLines: 3,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  ElevatedButton.icon(
+                    onPressed: _pickImage,
+                    icon: const Icon(Icons.photo),
+                    label: const Text('בחר תמונה'),
+                  ),
+
+                  if (_selectedImage != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Image.file(_selectedImage!, height: 150),
+                    ),
+
                   const SizedBox(height: 16),
                   SwitchListTile(
-                    title: const Text('מחובר לחשמל', textAlign: TextAlign.right),
+                    title: const Text(
+                      'מחובר לחשמל',
+                      textAlign: TextAlign.right,
+                    ),
                     value: _isConnectedToElectricity,
-                    onChanged: (val) => setState(() => _isConnectedToElectricity = val),
+                    onChanged:
+                        (val) =>
+                            setState(() => _isConnectedToElectricity = val),
                   ),
                   const SizedBox(height: 16),
-                  const Text('הקש על המפה לבחירת מיקום:',
-                      textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'הקש על המפה לבחירת מיקום:',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   SizedBox(
                     height: MediaQuery.of(context).size.height * 0.5,
                     child: GoogleMap(
@@ -419,8 +493,10 @@ class _PublishScreenState extends State<PublishScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text('מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                      textAlign: TextAlign.right),
+                  Text(
+                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                    textAlign: TextAlign.right,
+                  ),
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: () async {
@@ -429,31 +505,76 @@ class _PublishScreenState extends State<PublishScreen> {
                           _longitude != null &&
                           _startTime != null &&
                           _endTime != null) {
-                        final place = ParkingPlace(
-                          address: _addressController.text,
-                          owner: _userId,
-                          startTime: _startTime!.toIso8601String(),
-                          endTime: _endTime!.toIso8601String(),
-                          isConnectedToElectricity: _isConnectedToElectricity,
-                          latitude: _latitude!,
-                          longitude: _longitude!,
-                          groupId: _selectedGroup?['id'],
+                        final uri = Uri.parse(
+                          '${AppConfig.baseUrl}/parking_place/create',
                         );
-                        await ParkingService().addParkingPlace(place);
-                        if (mounted) Navigator.pop(context);
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('הצלחה'),
-                            content: const Text('מקום החניה פורסם בהצלחה!'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(context).pop(),
-                                child: const Text('אישור'),
-                              ),
-                            ],
-                          ),
-                        );
+                        var request = http.MultipartRequest('POST', uri);
+
+                        request.fields['address'] = _addressController.text;
+                        request.fields['owner_id'] = _userId;
+                        request.fields['latitude'] = _latitude.toString();
+                        request.fields['longitude'] = _longitude.toString();
+                        request.fields['start_time'] =
+                            _startTime!.toIso8601String();
+                        request.fields['end_time'] =
+                            _endTime!.toIso8601String();
+                        request.fields['is_connected_to_electricity'] =
+                            _isConnectedToElectricity.toString();
+                        request.fields['description'] =
+                            _descriptionController.text;
+
+                        if (_selectedGroup != null) {
+                          request.fields['group_id'] = _selectedGroup!['id'];
+                        }
+
+                        if (_selectedImage != null) {
+                          request.files.add(
+                            await http.MultipartFile.fromPath(
+                              'image',
+                              _selectedImage!.path,
+                            ),
+                          );
+                        }
+
+                        final response = await request.send();
+
+                        if (response.statusCode == 201) {
+                          if (mounted) Navigator.pop(context);
+                          showDialog(
+                            context: context,
+                            builder:
+                                (context) => AlertDialog(
+                                  title: const Text('הצלחה'),
+                                  content: const Text(
+                                    'מקום החניה פורסם בהצלחה!',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed:
+                                          () => Navigator.of(context).pop(),
+                                      child: const Text('אישור'),
+                                    ),
+                                  ],
+                                ),
+                          );
+                        } else {
+                          final respStr = await response.stream.bytesToString();
+                          showDialog(
+                            context: context,
+                            builder:
+                                (context) => AlertDialog(
+                                  title: const Text('שגיאה'),
+                                  content: Text('נכשל בשליחה: $respStr'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed:
+                                          () => Navigator.of(context).pop(),
+                                      child: const Text('סגור'),
+                                    ),
+                                  ],
+                                ),
+                          );
+                        }
                       }
                     },
                     child: const Text('שלח'),

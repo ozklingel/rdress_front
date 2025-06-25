@@ -1,3 +1,5 @@
+import 'dart:io';
+
 class ParkingPlace {
   final String address;
   final String owner;
@@ -6,7 +8,10 @@ class ParkingPlace {
   final bool isConnectedToElectricity;
   final double latitude;
   final double longitude;
-  final String? groupId; // ← new optional field
+  final String? groupId;
+  final String? description;
+  final File? imageFile; // Optional: used when uploading image from device
+  final String? imageUrl; // Optional: used when retrieving image from backend
 
   ParkingPlace({
     required this.address,
@@ -17,6 +22,9 @@ class ParkingPlace {
     required this.latitude,
     required this.longitude,
     this.groupId,
+    this.description,
+    this.imageFile,
+    this.imageUrl,
   });
 
   Map<String, dynamic> toJson() {
@@ -28,20 +36,24 @@ class ParkingPlace {
       'is_connected_to_electricity': isConnectedToElectricity,
       'latitude': latitude,
       'longitude': longitude,
-      if (groupId != null) 'group_id': groupId, // ← include if not null
+      'group_id': groupId,
+      'description': description,
+      'image_url': imageUrl, // Only include URL, not file
     };
   }
 
   factory ParkingPlace.fromJson(Map<String, dynamic> json) {
     return ParkingPlace(
-      address: json['address'] as String,
-      owner: json['owner'] as String,
-      startTime: json['start_time'] as String,
-      endTime: json['end_time'] as String,
-      isConnectedToElectricity: json['is_connected_to_electricity'] as bool,
-      latitude: (json['latitude'] as num).toDouble(),
-      longitude: (json['longitude'] as num).toDouble(),
-      groupId: json['group_id'], // ← nullable, no casting
+      address: json['address'],
+      owner: json['owner'],
+      startTime: json['start_time'],
+      endTime: json['end_time'],
+      isConnectedToElectricity: json['is_connected_to_electricity'],
+      latitude: json['latitude'],
+      longitude: json['longitude'],
+      groupId: json['group_id'],
+      description: json['description'],
+      imageUrl: json['image_url'],
     );
   }
 }

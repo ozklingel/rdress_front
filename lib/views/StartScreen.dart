@@ -97,18 +97,18 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                             );
                           },
                         ),
-buildFriendlyButton(
-  label: 'התראות',
-  icon: Icons.notifications,
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => NotificationsScreen(userId: user.id),
-      ),
-    );
-  },
-),
+                        buildFriendlyButton(
+                          label: 'התראות',
+                          icon: Icons.notifications,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => NotificationScreen(ownerId: user.id),
+                              ),
+                            );
+                          },
+                        ),
 
                         buildFriendlyButton(
                           label: 'הצ\'אטים שלי',
