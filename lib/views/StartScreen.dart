@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/services/userService.dart' as UserService;
+import 'package:parkit_front/views/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:parkit_front/services/userService.dart';
@@ -79,15 +80,23 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                           },
                         ),
                         buildFriendlyButton(
-                          label: 'צור קבוצת משתמשים',
-                          icon: Icons.group_add,
-                          onPressed: () => _createUserGroup(user.id),
+                          label: 'ניהול קבוצות',
+                          icon: Icons.group,
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) => GroupManagementScreen(
+                                      onCreateGroup:
+                                          () => _createUserGroup(user.id),
+                                      onAddUserToGroup: _addUserToGroup,
+                                    ),
+                              ),
+                            );
+                          },
                         ),
-                        buildFriendlyButton(
-                          label: 'הוסף לקבוצה',
-                          icon: Icons.person_add_alt_1,
-                          onPressed: _addUserToGroup,
-                        ),
+
                         buildFriendlyButton(
                           label: 'הצ\'אטים שלי',
                           icon: Icons.chat,
@@ -266,186 +275,193 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     print('Selected group id: ${suggestion['id']}');
     selectedGroupId = suggestion['id'];
   }
-Future<void> _addUserToGroup() async {
-  TextEditingController userSearchController = TextEditingController();
-  TextEditingController groupSearchController = TextEditingController();
 
-  List<Map<String, dynamic>> userSuggestions = [];
-  List<Map<String, dynamic>> groupSuggestions = [];
+  Future<void> _addUserToGroup() async {
+    TextEditingController userSearchController = TextEditingController();
+    TextEditingController groupSearchController = TextEditingController();
 
-  Map<String, dynamic>? selectedUser;
-  Map<String, dynamic>? selectedGroup;
+    List<Map<String, dynamic>> userSuggestions = [];
+    List<Map<String, dynamic>> groupSuggestions = [];
 
-  await showDialog(
-    context: context,
-    builder: (context) {
-      return StatefulBuilder(builder: (context, setState) {
-        Future<void> fetchUserSuggestions(String input) async {
-          if (input.length < 2) {
-            setState(() => userSuggestions = []);
-            return;
-          }
-          try {
-            final results = await UserService.searchUsersByName(input);
-            setState(() {
-              userSuggestions = results;
-            });
-          } catch (e) {
-            print('Error fetching users: $e');
-            setState(() => userSuggestions = []);
-          }
-        }
+    Map<String, dynamic>? selectedUser;
+    Map<String, dynamic>? selectedGroup;
 
-        Future<void> fetchGroupSuggestions(String input) async {
-          if (selectedUser == null) {
-            setState(() => groupSuggestions = []);
-            return;
-          }
-          if (input.length < 1) {
-            setState(() => groupSuggestions = []);
-            return;
-          }
-          try {
-            final results = await UserService.searchGroupsByName(
-              input,
+    await showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            Future<void> fetchUserSuggestions(String input) async {
+              if (input.length < 2) {
+                setState(() => userSuggestions = []);
+                return;
+              }
+              try {
+                final results = await UserService.searchUsersByName(input);
+                setState(() {
+                  userSuggestions = results;
+                });
+              } catch (e) {
+                print('Error fetching users: $e');
+                setState(() => userSuggestions = []);
+              }
+            }
+
+            Future<void> fetchGroupSuggestions(String input) async {
+              if (selectedUser == null) {
+                setState(() => groupSuggestions = []);
+                return;
+              }
+              if (input.length < 1) {
+                setState(() => groupSuggestions = []);
+                return;
+              }
+              try {
+                final results = await UserService.searchGroupsByName(input);
+                setState(() {
+                  groupSuggestions = results;
+                });
+              } catch (e) {
+                print('Error fetching groups: $e');
+                setState(() => groupSuggestions = []);
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('הוסף משתמש לקבוצה'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // User search field
+                  TextField(
+                    controller: userSearchController,
+                    decoration: const InputDecoration(
+                      labelText: 'חפש משתמש לפי שם',
+                    ),
+                    onChanged: (val) {
+                      selectedUser =
+                          null; // reset selected user on input change
+                      fetchUserSuggestions(val);
+                      setState(
+                        () => groupSuggestions = [],
+                      ); // clear groups if user changes
+                      groupSearchController.clear();
+                    },
+                  ),
+                  if (userSuggestions.isNotEmpty)
+                    Container(
+                      height: 150,
+                      margin: const EdgeInsets.only(top: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: ListView.builder(
+                        itemCount: userSuggestions.length,
+                        itemBuilder: (context, index) {
+                          final user = userSuggestions[index];
+                          return ListTile(
+                            title: Text(user['username'] ?? 'Unknown'),
+                            onTap: () {
+                              setState(() {
+                                selectedUser = user;
+                                userSearchController.text =
+                                    user['username'] ?? '';
+                                userSuggestions = [];
+                                // Clear group selections when user changes
+                                selectedGroup = null;
+                                groupSuggestions = [];
+                                groupSearchController.clear();
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+
+                  const SizedBox(height: 16),
+
+                  // Group search field
+                  TextField(
+                    controller: groupSearchController,
+                    decoration: InputDecoration(
+                      labelText: 'חפש קבוצה לפי שם',
+                      enabled: selectedUser != null,
+                    ),
+                    onChanged: (val) {
+                      selectedGroup =
+                          null; // reset selected group on input change
+                      fetchGroupSuggestions(val);
+                    },
+                  ),
+                  if (groupSuggestions.isNotEmpty)
+                    Container(
+                      height: 150,
+                      margin: const EdgeInsets.only(top: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: ListView.builder(
+                        itemCount: groupSuggestions.length,
+                        itemBuilder: (context, index) {
+                          final group = groupSuggestions[index];
+                          return ListTile(
+                            title: Text(group['name'] ?? 'Unknown'),
+                            onTap: () {
+                              setState(() {
+                                selectedGroup = group;
+                                groupSearchController.text =
+                                    group['name'] ?? '';
+                                groupSuggestions = [];
+                              });
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('ביטול'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    if (selectedUser == null || selectedGroup == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('בחר משתמש וקבוצה לפני ההוספה'),
+                        ),
+                      );
+                      return;
+                    }
+
+                    final success = await UserService.addUserToGroup(
+                      selectedGroup!['id'],
+                      selectedUser!['id'],
+                    );
+
+                    Navigator.pop(context);
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          success ? 'המשתמש נוסף לקבוצה' : 'נכשל בהוספת המשתמש',
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('הוסף'),
+                ),
+              ],
             );
-            setState(() {
-              groupSuggestions = results;
-            });
-          } catch (e) {
-            print('Error fetching groups: $e');
-            setState(() => groupSuggestions = []);
-          }
-        }
-
-        return AlertDialog(
-          title: const Text('הוסף משתמש לקבוצה'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // User search field
-              TextField(
-                controller: userSearchController,
-                decoration: const InputDecoration(
-                  labelText: 'חפש משתמש לפי שם',
-                ),
-                onChanged: (val) {
-                  selectedUser = null; // reset selected user on input change
-                  fetchUserSuggestions(val);
-                  setState(() => groupSuggestions = []); // clear groups if user changes
-                  groupSearchController.clear();
-                },
-              ),
-              if (userSuggestions.isNotEmpty)
-                Container(
-                  height: 150,
-                  margin: const EdgeInsets.only(top: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: ListView.builder(
-                    itemCount: userSuggestions.length,
-                    itemBuilder: (context, index) {
-                      final user = userSuggestions[index];
-                      return ListTile(
-                        title: Text(user['username'] ?? 'Unknown'),
-                        onTap: () {
-                          setState(() {
-                            selectedUser = user;
-                            userSearchController.text = user['username'] ?? '';
-                            userSuggestions = [];
-                            // Clear group selections when user changes
-                            selectedGroup = null;
-                            groupSuggestions = [];
-                            groupSearchController.clear();
-                          });
-                        },
-                      );
-                    },
-                  ),
-                ),
-
-              const SizedBox(height: 16),
-
-              // Group search field
-              TextField(
-                controller: groupSearchController,
-                decoration: InputDecoration(
-                  labelText: 'חפש קבוצה לפי שם',
-                  enabled: selectedUser != null,
-                ),
-                onChanged: (val) {
-                  selectedGroup = null; // reset selected group on input change
-                  fetchGroupSuggestions(val);
-                },
-              ),
-              if (groupSuggestions.isNotEmpty)
-                Container(
-                  height: 150,
-                  margin: const EdgeInsets.only(top: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: ListView.builder(
-                    itemCount: groupSuggestions.length,
-                    itemBuilder: (context, index) {
-                      final group = groupSuggestions[index];
-                      return ListTile(
-                        title: Text(group['name'] ?? 'Unknown'),
-                        onTap: () {
-                          setState(() {
-                            selectedGroup = group;
-                            groupSearchController.text = group['name'] ?? '';
-                            groupSuggestions = [];
-                          });
-                        },
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('ביטול'),
-            ),
-            TextButton(
-              onPressed: () async {
-                if (selectedUser == null || selectedGroup == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('בחר משתמש וקבוצה לפני ההוספה'),
-                    ),
-                  );
-                  return;
-                }
-
-                final success = await UserService.addUserToGroup(
-                  selectedGroup!['id'],
-                  selectedUser!['id'],
-                );
-
-                Navigator.pop(context);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      success ? 'המשתמש נוסף לקבוצה' : 'נכשל בהוספת המשתמש',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('הוסף'),
-            ),
-          ],
+          },
         );
-      });
-    },
-  );
-}
+      },
+    );
+  }
 
   Widget buildFriendlyButton({
     required String label,

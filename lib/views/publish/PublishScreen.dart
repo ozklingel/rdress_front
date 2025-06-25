@@ -1,7 +1,6 @@
-// lib/views/publish_screen.dart
+// unchanged imports
 import 'dart:async';
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/userService.dart';
@@ -33,12 +32,15 @@ class _PublishScreenState extends State<PublishScreen> {
   final GlobalKey _addressKey = GlobalKey();
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
-
   List<dynamic> _placePredictions = [];
-
   static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
-
   Timer? _debounce;
+
+  late String _userId = "";
+  final TextEditingController _groupSearchController = TextEditingController();
+  List<Map<String, dynamic>> _groupSuggestions = [];
+  bool _showGroupSuggestions = false;
+  Map<String, dynamic>? _selectedGroup;
 
   @override
   void dispose() {
@@ -48,6 +50,31 @@ class _PublishScreenState extends State<PublishScreen> {
     _debounce?.cancel();
     _removeOverlay();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+
+    _addressFocusNode.addListener(() {
+      if (!_addressFocusNode.hasFocus) {
+        Future.delayed(const Duration(milliseconds: 200), () {
+          _removeOverlay();
+        });
+      } else if (_addressController.text.isNotEmpty) {
+        _fetchPlacePredictions(_addressController.text);
+      }
+    });
+  }
+
+  Future<void> _loadUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString('user');
+    final decoded = jsonDecode(userJson!);
+    setState(() {
+      _userId = decoded['id'];
+    });
   }
 
   void _onMapTap(LatLng position) {
@@ -82,17 +109,16 @@ class _PublishScreenState extends State<PublishScreen> {
     } catch (e) {
       showDialog(
         context: context,
-        builder:
-            (context) => AlertDialog(
-              title: const Text('שגיאה'),
-              content: Text('אירעה שגיאה:\n$e'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('אישור'),
-                ),
-              ],
+        builder: (context) => AlertDialog(
+          title: const Text('שגיאה'),
+          content: Text('אירעה שגיאה:\n$e'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('אישור'),
             ),
+          ],
+        ),
       );
       _placePredictions = [];
     }
@@ -133,17 +159,16 @@ class _PublishScreenState extends State<PublishScreen> {
     } catch (e) {
       showDialog(
         context: context,
-        builder:
-            (context) => AlertDialog(
-              title: const Text('שגיאה'),
-              content: Text('אירעה שגיאה:\n$e'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('אישור'),
-                ),
-              ],
+        builder: (context) => AlertDialog(
+          title: const Text('שגיאה'),
+          content: Text('אירעה שגיאה:\n$e'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('אישור'),
             ),
+          ],
+        ),
       );
     }
   }
@@ -155,10 +180,7 @@ class _PublishScreenState extends State<PublishScreen> {
     });
   }
 
-  Future<DateTime?> _pickDateTime(
-    BuildContext context,
-    DateTime? initial,
-  ) async {
+  Future<DateTime?> _pickDateTime(BuildContext context, DateTime? initial) async {
     final date = await showDatePicker(
       context: context,
       initialDate: initial ?? DateTime.now(),
@@ -200,80 +222,42 @@ class _PublishScreenState extends State<PublishScreen> {
   }
 
   OverlayEntry _createOverlayEntry() {
-    RenderBox renderBox =
-        _addressKey.currentContext!.findRenderObject() as RenderBox;
+    RenderBox renderBox = _addressKey.currentContext!.findRenderObject() as RenderBox;
     var size = renderBox.size;
     var offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder:
-          (context) => Positioned(
-            width: size.width,
-            left: offset.dx,
-            top: offset.dy + size.height + 5.0,
-            child: CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: Offset(0.0, size.height + 5),
-              child: Material(
-                elevation: 4.0,
-                child: ListView.builder(
-                  padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  itemCount: _placePredictions.length,
-                  itemBuilder: (context, index) {
-                    final prediction = _placePredictions[index];
-                    return ListTile(
-                      title: Text(
-                        prediction['description'],
-                        textDirection: TextDirection.rtl,
-                      ),
-                      onTap: () {
-                        _selectPlace(
-                          prediction['place_id'],
-                          prediction['description'],
-                        );
-                        _addressFocusNode.unfocus();
-                      },
-                    );
+      builder: (context) => Positioned(
+        width: size.width,
+        left: offset.dx,
+        top: offset.dy + size.height + 5.0,
+        child: CompositedTransformFollower(
+          link: _layerLink,
+          showWhenUnlinked: false,
+          offset: Offset(0.0, size.height + 5),
+          child: Material(
+            elevation: 4.0,
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              itemCount: _placePredictions.length,
+              itemBuilder: (context, index) {
+                final prediction = _placePredictions[index];
+                return ListTile(
+                  title: Text(prediction['description'], textDirection: TextDirection.rtl),
+                  onTap: () {
+                    _selectPlace(prediction['place_id'], prediction['description']);
+                    _addressFocusNode.unfocus();
                   },
-                ),
-              ),
+                );
+              },
             ),
           ),
+        ),
+      ),
     );
   }
 
-  Future<void> _loadUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString('user');
-    final decoded = jsonDecode(userJson!);
-    setState(() {
-      _userId = decoded['id'];
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUser();
-
-    _addressFocusNode.addListener(() {
-      if (!_addressFocusNode.hasFocus) {
-        Future.delayed(const Duration(milliseconds: 200), () {
-          _removeOverlay();
-        });
-      } else if (_addressController.text.isNotEmpty) {
-        _fetchPlacePredictions(_addressController.text);
-      }
-    });
-  }
-
-  late String _userId = "";
-  final TextEditingController _groupSearchController = TextEditingController();
-  List<Map<String, dynamic>> _groupSuggestions = [];
-  bool _showGroupSuggestions = false;
-  Map<String, dynamic>? _selectedGroup;
   Widget _buildGroupAutocomplete() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -282,23 +266,22 @@ class _PublishScreenState extends State<PublishScreen> {
           controller: _groupSearchController,
           textAlign: TextAlign.right,
           decoration: InputDecoration(
-            labelText: 'בחר קבוצה לפרסום',
-            suffixIcon:
-                _showGroupSuggestions
-                    ? IconButton(
-                      icon: Icon(Icons.close),
-                      onPressed: () {
-                        setState(() {
-                          _groupSearchController.clear();
-                          _groupSuggestions.clear();
-                          _showGroupSuggestions = false;
-                          _selectedGroup = null;
-                        });
-                      },
-                    )
-                    : null,
+            labelText: 'בחר קבוצה לפרסום (לא חובה)',
+            suffixIcon: _showGroupSuggestions
+                ? IconButton(
+                    icon: Icon(Icons.close),
+                    onPressed: () {
+                      setState(() {
+                        _groupSearchController.clear();
+                        _groupSuggestions.clear();
+                        _showGroupSuggestions = false;
+                        _selectedGroup = null;
+                      });
+                    },
+                  )
+                : null,
           ),
-          validator: (val) => (_selectedGroup == null) ? 'אנא בחר קבוצה' : null,
+          validator: (_) => null, // optional
           onChanged: (val) async {
             if (val.length < 2) {
               setState(() {
@@ -308,7 +291,6 @@ class _PublishScreenState extends State<PublishScreen> {
               });
               return;
             }
-            // Fetch groups
             final groups = await searchGroupsByName(val);
             setState(() {
               _groupSuggestions = groups;
@@ -350,9 +332,8 @@ class _PublishScreenState extends State<PublishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_userId == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (_userId.isEmpty) return const Center(child: CircularProgressIndicator());
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -365,8 +346,7 @@ class _PublishScreenState extends State<PublishScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildGroupAutocomplete(), // here!
-
+                  _buildGroupAutocomplete(),
                   CompositedTransformTarget(
                     link: _layerLink,
                     child: TextFormField(
@@ -378,11 +358,7 @@ class _PublishScreenState extends State<PublishScreen> {
                         labelText: 'כתובת',
                         suffixIcon: Icon(Icons.search),
                       ),
-                      validator:
-                          (value) =>
-                              value == null || value.isEmpty
-                                  ? 'אנא הכנס כתובת'
-                                  : null,
+                      validator: (value) => value == null || value.isEmpty ? 'אנא הכנס כתובת' : null,
                       onChanged: _onAddressChanged,
                     ),
                   ),
@@ -391,21 +367,12 @@ class _PublishScreenState extends State<PublishScreen> {
                     children: [
                       Expanded(
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
                           onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _startTime,
-                            );
-                            if (picked != null)
-                              setState(() => _startTime = picked);
+                            final picked = await _pickDateTime(context, _startTime);
+                            if (picked != null) setState(() => _startTime = picked);
                           },
                           child: Text(
-                            _startTime != null
-                                ? 'התחלה: ${_startTime!.toLocal()}'
-                                : 'בחר שעת התחלה',
+                            _startTime != null ? 'התחלה: ${_startTime!.toLocal()}' : 'בחר שעת התחלה',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -413,21 +380,12 @@ class _PublishScreenState extends State<PublishScreen> {
                       const SizedBox(width: 16),
                       Expanded(
                         child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
                           onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _endTime,
-                            );
-                            if (picked != null)
-                              setState(() => _endTime = picked);
+                            final picked = await _pickDateTime(context, _endTime);
+                            if (picked != null) setState(() => _endTime = picked);
                           },
                           child: Text(
-                            _endTime != null
-                                ? 'סיום: ${_endTime!.toLocal()}'
-                                : 'בחר שעת סיום',
+                            _endTime != null ? 'סיום: ${_endTime!.toLocal()}' : 'בחר שעת סיום',
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -436,29 +394,17 @@ class _PublishScreenState extends State<PublishScreen> {
                   ),
                   const SizedBox(height: 16),
                   SwitchListTile(
-                    title: const Text(
-                      'מחובר לחשמל',
-                      textAlign: TextAlign.right,
-                    ),
+                    title: const Text('מחובר לחשמל', textAlign: TextAlign.right),
                     value: _isConnectedToElectricity,
-                    onChanged:
-                        (val) =>
-                            setState(() => _isConnectedToElectricity = val),
+                    onChanged: (val) => setState(() => _isConnectedToElectricity = val),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'הקש על המפה לבחירת מיקום:',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  const Text('הקש על המפה לבחירת מיקום:',
+                      textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold)),
                   SizedBox(
-                    height:
-                        MediaQuery.of(context).size.height *
-                        0.5, // 50% of screen height
+                    height: MediaQuery.of(context).size.height * 0.5,
                     child: GoogleMap(
-                      onMapCreated: (controller) {
-                        _mapController = controller;
-                      },
+                      onMapCreated: (controller) => _mapController = controller,
                       initialCameraPosition: CameraPosition(
                         target: LatLng(_latitude!, _longitude!),
                         zoom: 14,
@@ -472,18 +418,11 @@ class _PublishScreenState extends State<PublishScreen> {
                       },
                     ),
                   ),
-
                   const SizedBox(height: 10),
-                  Text(
-                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                    textAlign: TextAlign.right,
-                  ),
+                  Text('מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                      textAlign: TextAlign.right),
                   const SizedBox(height: 24),
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      textStyle: const TextStyle(fontSize: 18),
-                    ),
                     onPressed: () async {
                       if (_formKey.currentState!.validate() &&
                           _latitude != null &&
@@ -498,24 +437,22 @@ class _PublishScreenState extends State<PublishScreen> {
                           isConnectedToElectricity: _isConnectedToElectricity,
                           latitude: _latitude!,
                           longitude: _longitude!,
+                          groupId: _selectedGroup?['id'],
                         );
                         await ParkingService().addParkingPlace(place);
                         if (mounted) Navigator.pop(context);
                         showDialog(
                           context: context,
-                          builder:
-                              (context) => AlertDialog(
-                                title: const Text('הצלחה'),
-                                content: const Text('מקום החניה פורסם בהצלחה!'),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop();
-                                    },
-                                    child: const Text('אישור'),
-                                  ),
-                                ],
+                          builder: (context) => AlertDialog(
+                            title: const Text('הצלחה'),
+                            content: const Text('מקום החניה פורסם בהצלחה!'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(),
+                                child: const Text('אישור'),
                               ),
+                            ],
+                          ),
                         );
                       }
                     },
