@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/StartScreen.dart';
 import 'dart:convert';
@@ -20,13 +21,15 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   String? _error;
-
   Future<void> _signIn() async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
 
+    print('[SignIn] Start sign-in with username="$username"');
+
     if (username.isEmpty || password.isEmpty) {
       setState(() => _error = 'Username and password are required');
+      print('[SignIn] Validation failed: username or password empty');
       return;
     }
 
@@ -42,18 +45,23 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         body: json.encode({'username': username, 'password': password}),
       );
 
+      print('[SignIn] Response status code: ${response.statusCode}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
         final user = User.fromJson(data);
 
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('userId', user.id);
-        await prefs.setString('user', json.encode(user.toJson()));
+        print(
+          '[SignIn] Sign-in successful. Saving user to cache: id=${user.id}',
+        );
+        await CacheHelper.saveUser(user.id, json.encode(user.toJson()));
 
-        // ✅ Invalidate userProvider so it reloads fresh user data
+        print('[SignIn] User saved in cache');
+
         ref.invalidate(userProvider);
 
         if (context.mounted) {
+          print('[SignIn] Navigating to StartScreen');
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(builder: (_) => const StartScreen()),
@@ -61,13 +69,17 @@ class _SignInPageState extends ConsumerState<SignInPage> {
         }
       } else if (response.statusCode == 401) {
         setState(() => _error = 'Invalid username or password');
+        print('[SignIn] Invalid credentials');
       } else {
         setState(() => _error = 'Server error: ${response.statusCode}');
+        print('[SignIn] Server error: ${response.statusCode}');
       }
     } catch (e) {
       setState(() => _error = 'Error: ${e.toString()}');
+      print('[SignIn] Exception during sign-in: $e');
     } finally {
       setState(() => _isLoading = false);
+      print('[SignIn] Sign-in process completed');
     }
   }
 

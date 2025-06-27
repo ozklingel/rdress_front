@@ -1,46 +1,57 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 final userProvider = FutureProvider<User>((ref) async {
-  final prefs = await SharedPreferences.getInstance();
+  print('[UserProvider] Checking cache for user data');
 
-  // Try loading from cache first
-  final cachedUserString = prefs.getString('user');
-  if (cachedUserString != null && cachedUserString.isNotEmpty) {
-    await saveTokenToServer(User.fromJson(json.decode(cachedUserString)).id);
-
-    return User.fromJson(json.decode(cachedUserString));
+  final cachedUserJson = CacheHelper.getUserJson();
+  if (cachedUserJson != null && cachedUserJson.isNotEmpty) {
+    print('[UserProvider] Found cached user data, decoding...');
+    final cachedUser = User.fromJson(json.decode(cachedUserJson));
+    print('[UserProvider] Cached user id: ${cachedUser.id}');
+    await saveTokenToServer(cachedUser.id);
+    print('[UserProvider] Token saved to server for cached user');
+    return cachedUser;
   }
 
-  // Load userId saved at login
-  final userId = prefs.getString('userId');
+  final userId = CacheHelper.getUserId();
+  print('[UserProvider] No cached user data found, checking userId: $userId');
+
   if (userId == null || userId.isEmpty) {
+    print('[UserProvider] No userId found in cache. User not logged in.');
     throw Exception('No user ID found. User may not be logged in.');
   }
 
-  // Fetch from API
+  print('[UserProvider] Fetching user data from API for userId=$userId');
   final response = await http.get(
     Uri.parse('${AppConfig.baseUrl}/users/$userId'),
   );
 
+  print('[UserProvider] API response status: ${response.statusCode}');
+
   if (response.statusCode == 200) {
     final user = User.fromJson(json.decode(response.body));
-    await prefs.setString('user', json.encode(user.toJson()));
+    print(
+      '[UserProvider] User data fetched successfully. Caching user id: ${user.id}',
+    );
+    await CacheHelper.saveUser(user.id, json.encode(user.toJson()));
     await saveTokenToServer(user.id);
-
+    print('[UserProvider] User cached and token saved to server');
     return user;
   } else {
+    print('[UserProvider] Failed to load user from API');
     throw Exception('Failed to load user');
   }
 });
+
 Future<List<Map<String, dynamic>>> searchGroupsByName(String query) async {
-  final prefs = await SharedPreferences.getInstance();
-  final userId = prefs.getString('userId');
+  final userId = CacheHelper.getUserId();
 
   final url = Uri.parse(
     '${AppConfig.baseUrl}/users/$userId/groups?search=$query',
@@ -114,5 +125,3 @@ Future<bool> addUserToGroup(String groupId, String userId) async {
   );
   return response.statusCode == 200;
 }
-
-

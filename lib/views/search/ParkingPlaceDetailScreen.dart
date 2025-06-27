@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
 import 'package:parkit_front/views/search/ParkingPlaceDetailScreen.dart';
@@ -121,10 +122,9 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
 
             ElevatedButton(
               onPressed: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final userJson = prefs.getString('user');
-                final decoded = jsonDecode(userJson!);
-                var _userId = decoded['id'];
+              final userId = CacheHelper.getUserId();
+
+                var _userId = userId;
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -132,7 +132,7 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                         (_) => ChatScreen(
                           ownerId: parkingPlace.owner,
                           currentUserId:
-                              _userId, // Replace this with actual current user ID
+                              _userId ?? '', // Replace this with actual current user ID
                         ),
                   ),
                 );

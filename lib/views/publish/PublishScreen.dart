@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/services/userService.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/ParkingPlace.dart';
@@ -39,7 +40,6 @@ class _PublishScreenState extends State<PublishScreen> {
   static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
   Timer? _debounce;
 
-  late String _userId = "";
   final TextEditingController _groupSearchController = TextEditingController();
   List<Map<String, dynamic>> _groupSuggestions = [];
   bool _showGroupSuggestions = false;
@@ -70,7 +70,6 @@ class _PublishScreenState extends State<PublishScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUser();
 
     _addressFocusNode.addListener(() {
       if (!_addressFocusNode.hasFocus) {
@@ -80,15 +79,6 @@ class _PublishScreenState extends State<PublishScreen> {
       } else if (_addressController.text.isNotEmpty) {
         _fetchPlacePredictions(_addressController.text);
       }
-    });
-  }
-
-  Future<void> _loadUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString('user');
-    final decoded = jsonDecode(userJson!);
-    setState(() {
-      _userId = decoded['id'];
     });
   }
 
@@ -107,10 +97,7 @@ class _PublishScreenState extends State<PublishScreen> {
     }
 
     final String url =
-        'https://maps.googleapis.com/maps/api/place/autocomplete/json'
-        '?input=${Uri.encodeComponent(input)}'
-        '&key=$googlePlacesApiKey'
-        '&types=address';
+        '${AppConfig.baseUrl}/parking_place/google_map/autocomplete?input=${Uri.encodeComponent(input)}';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -122,20 +109,7 @@ class _PublishScreenState extends State<PublishScreen> {
         _placePredictions = [];
       }
     } catch (e) {
-      showDialog(
-        context: context,
-        builder:
-            (context) => AlertDialog(
-              title: const Text('שגיאה'),
-              content: Text('אירעה שגיאה:\n$e'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('אישור'),
-                ),
-              ],
-            ),
-      );
+      debugPrint('Error fetching predictions: $e');
       _placePredictions = [];
     }
 
@@ -146,9 +120,7 @@ class _PublishScreenState extends State<PublishScreen> {
     _removeOverlay();
 
     final String url =
-        'https://maps.googleapis.com/maps/api/place/details/json'
-        '?place_id=$placeId'
-        '&key=$googlePlacesApiKey';
+        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -361,8 +333,7 @@ class _PublishScreenState extends State<PublishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_userId.isEmpty)
-      return const Center(child: CircularProgressIndicator());
+    final _userId = CacheHelper.getUserId();
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -511,7 +482,7 @@ class _PublishScreenState extends State<PublishScreen> {
                         var request = http.MultipartRequest('POST', uri);
 
                         request.fields['address'] = _addressController.text;
-                        request.fields['owner_id'] = _userId;
+                        request.fields['owner_id'] = _userId!;
                         request.fields['latitude'] = _latitude.toString();
                         request.fields['longitude'] = _longitude.toString();
                         request.fields['start_time'] =

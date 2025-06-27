@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/services/ParkingService.dart';
 import 'package:parkit_front/views/search/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -389,11 +390,10 @@ class _PublishScreenState extends State<FilterScreen> {
   }
 
   Future<void> _loadUser() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString('user');
-    final decoded = jsonDecode(userJson!);
+  final userId = CacheHelper.getUserId();
+
     setState(() {
-      _userId = decoded['id'];
+      _userId = userId!;
     });
   }
 
