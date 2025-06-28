@@ -9,6 +9,7 @@ import 'package:parkit_front/views/search/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
+import 'package:parkit_front/const/constants.dart';
 
 class FilterScreen extends StatefulWidget {
   const FilterScreen({super.key});
@@ -35,7 +36,6 @@ class _PublishScreenState extends State<FilterScreen> {
   Timer? _debounce;
   late String _userId = "";
   bool _isLoading = false;
-
 
   @override
   Widget build(BuildContext context) {
@@ -222,7 +222,7 @@ class _PublishScreenState extends State<FilterScreen> {
       ),
     );
   }
-  
+
   @override
   void dispose() {
     _addressController.dispose();
@@ -244,23 +244,21 @@ class _PublishScreenState extends State<FilterScreen> {
       _updateOverlay();
       return;
     }
-    setState(() => _isLoading = true);
+
     final String url =
-        'https://maps.googleapis.com/maps/api/place/autocomplete/json'
-        '?input=${Uri.encodeComponent(input)}'
-        '&key=$googlePlacesApiKey'
-        '&types=address';
+        '${AppConfig.baseUrl}/parking_place/google_map/autocomplete?input=${Uri.encodeComponent(input)}';
 
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
+
       if (json['status'] == 'OK') {
-        setState(() => _isLoading = false);
         _placePredictions = json['predictions'];
       } else {
         _placePredictions = [];
       }
     } catch (e) {
+      debugPrint('Error fetching predictions: $e');
       _placePredictions = [];
     }
 
@@ -271,9 +269,7 @@ class _PublishScreenState extends State<FilterScreen> {
     _removeOverlay();
 
     final String url =
-        'https://maps.googleapis.com/maps/api/place/details/json'
-        '?place_id=$placeId'
-        '&key=$googlePlacesApiKey';
+        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -298,7 +294,20 @@ class _PublishScreenState extends State<FilterScreen> {
         }
       }
     } catch (e) {
-      print('Place details error: $e');
+      showDialog(
+        context: context,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('שגיאה'),
+              content: Text('אירעה שגיאה:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('אישור'),
+                ),
+              ],
+            ),
+      );
     }
   }
 
@@ -390,7 +399,7 @@ class _PublishScreenState extends State<FilterScreen> {
   }
 
   Future<void> _loadUser() async {
-  final userId = CacheHelper.getUserId();
+    final userId = CacheHelper.getUserId();
 
     setState(() {
       _userId = userId!;

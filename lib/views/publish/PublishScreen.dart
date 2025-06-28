@@ -13,6 +13,11 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:parkit_front/const/constants.dart';
+import 'dart:io' as io show File;
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -46,14 +51,32 @@ class _PublishScreenState extends State<PublishScreen> {
   Map<String, dynamic>? _selectedGroup;
   final TextEditingController _descriptionController = TextEditingController();
   File? _selectedImage;
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+  io.File? _selectedImageFile; // for mobile
+  Uint8List? _selectedImageBytes; // for web
 
-    if (pickedFile != null) {
-      setState(() {
-        _selectedImage = File(pickedFile.path);
-      });
+  Future<void> _pickImage() async {
+    if (kIsWeb) {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        withData: true,
+      );
+
+      if (result != null && result.files.first.bytes != null) {
+        setState(() {
+          _selectedImageBytes = result.files.first.bytes;
+          _selectedImageFile = null; // clear mobile image
+        });
+      }
+    } else {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+      if (pickedFile != null) {
+        setState(() {
+          _selectedImageFile = io.File(pickedFile.path);
+          _selectedImageBytes = null; // clear web image
+        });
+      }
     }
   }
 
@@ -423,11 +446,11 @@ class _PublishScreenState extends State<PublishScreen> {
                     label: const Text('בחר תמונה'),
                   ),
 
-                  if (_selectedImage != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Image.file(_selectedImage!, height: 150),
-                    ),
+                  if (_selectedImageFile != null)
+                    Image.file(_selectedImageFile!, height: 150),
+
+                  if (_selectedImageBytes != null)
+                    Image.memory(_selectedImageBytes!, height: 150),
 
                   const SizedBox(height: 16),
                   SwitchListTile(

@@ -109,6 +109,7 @@ Future<List<Map<String, dynamic>>> searchUsersByName(String query) async {
   final response = await http.get(url);
 
   if (response.statusCode == 200) {
+    print(response.body);
     final List data = json.decode(response.body);
     return data.cast<Map<String, dynamic>>();
   } else {

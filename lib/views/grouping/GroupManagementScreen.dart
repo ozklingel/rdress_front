@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 
 class GroupManagementScreen extends StatelessWidget {
   final VoidCallback onCreateGroup;
-  final VoidCallback onAddUserToGroup;
 
   const GroupManagementScreen({
     super.key,
     required this.onCreateGroup,
-    required this.onAddUserToGroup,
   });
+
+  void _navigateToAddUserToGroup(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddUserToGroupPage()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +36,7 @@ class GroupManagementScreen extends StatelessWidget {
               ElevatedButton.icon(
                 icon: const Icon(Icons.person_add_alt_1),
                 label: const Text('הוסף לקבוצה'),
-                onPressed: onAddUserToGroup,
+                onPressed: () => _navigateToAddUserToGroup(context),
               ),
             ],
           ),
@@ -38,5 +44,4 @@ class GroupManagementScreen extends StatelessWidget {
       ),
     );
   }
-  
 }

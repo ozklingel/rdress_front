@@ -36,7 +36,9 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     final userId = CacheHelper.getUserId();
     if (userId == null || userId.isEmpty) return null;
     try {
-      final response = await http.get(Uri.parse('${AppConfig.baseUrl}/users/$userId'));
+      final response = await http.get(
+        Uri.parse('${AppConfig.baseUrl}/users/$userId'),
+      );
       if (response.statusCode == 200) {
         return json.decode(response.body);
       }
@@ -48,6 +50,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(userProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -81,12 +84,20 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         buildFriendlyButton(
           label: 'התחברות',
           icon: Icons.login,
-          onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignInPage())),
+          onPressed:
+              () => Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const SignInPage()),
+              ),
         ),
         buildFriendlyButton(
           label: 'הרשמה',
           icon: Icons.person_add,
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignUpPage())),
+          onPressed:
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SignUpPage()),
+              ),
         ),
       ],
     );
@@ -104,23 +115,76 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('שלום, ${user['username']} 👋', textAlign: TextAlign.center, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+              Text(
+                'שלום, ${user['username']} 👋',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 30),
-              buildFriendlyButton(label: 'פרסם חניה', icon: Icons.publish, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PublishScreen()))),
-              buildFriendlyButton(label: 'חפש חניה', icon: Icons.search, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FilterScreen()))),
+              buildFriendlyButton(
+                label: 'פרסם חניה',
+                icon: Icons.publish,
+                onPressed:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const PublishScreen()),
+                    ),
+              ),
+              buildFriendlyButton(
+                label: 'חפש חניה',
+                icon: Icons.search,
+                onPressed:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FilterScreen()),
+                    ),
+              ),
               buildFriendlyButton(
                 label: 'ניהול קבוצות',
                 icon: Icons.group,
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => GroupManagementScreen(
-                    onCreateGroup: () => _createUserGroup(user['id']),
-                    onAddUserToGroup: _addUserToGroup,
-                  ),
-                )),
+                onPressed:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (_) => GroupManagementScreen(
+                              onCreateGroup: () => _createUserGroup(user['id']),
+                            ),
+                      ),
+                    ),
               ),
-              buildFriendlyButton(label: 'התראות', icon: Icons.notifications, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => NotificationScreen(ownerId: user['id'])))),
-              buildFriendlyButton(label: 'הצ\'אטים שלי', icon: Icons.chat, onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatListScreen(currentUserId: user['id'])))),
-              buildFriendlyButton(label: 'התנתק', icon: Icons.logout, isDanger: true, onPressed: _logout),
+              buildFriendlyButton(
+                label: 'התראות',
+                icon: Icons.notifications,
+                onPressed:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => NotificationScreen(ownerId: user['id']),
+                      ),
+                    ),
+              ),
+              buildFriendlyButton(
+                label: 'הצ\'אטים שלי',
+                icon: Icons.chat,
+                onPressed:
+                    () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (_) => ChatListScreen(currentUserId: user['id']),
+                      ),
+                    ),
+              ),
+              buildFriendlyButton(
+                label: 'התנתק',
+                icon: Icons.logout,
+                isDanger: true,
+                onPressed: _logout,
+              ),
             ],
           ),
         ),
@@ -129,10 +193,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
   }
 
   Future<void> _logout() async {
-await CacheHelper.clearCache();
+    await CacheHelper.clearCache();
 
     if (context.mounted) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const StartScreen()));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const StartScreen()),
+      );
     }
   }
 
@@ -140,34 +207,51 @@ await CacheHelper.clearCache();
     final nameController = TextEditingController();
     await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('צור קבוצת משתמשים'),
-        content: TextField(controller: nameController, decoration: const InputDecoration(hintText: 'שם הקבוצה')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('ביטול')),
-          TextButton(
-            onPressed: () async {
-              final name = nameController.text.trim();
-              if (name.isNotEmpty) {
-                final response = await UserService.createGroup(name, ownerId);
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(response ? 'הקבוצה נוצרה' : 'נכשל ביצירת קבוצה')),
-                );
-              }
-            },
-            child: const Text('צור'),
+      builder:
+          (_) => AlertDialog(
+            title: const Text('צור קבוצת משתמשים'),
+            content: TextField(
+              controller: nameController,
+              decoration: const InputDecoration(hintText: 'שם הקבוצה'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('ביטול'),
+              ),
+              TextButton(
+                onPressed: () async {
+                  final name = nameController.text.trim();
+                  if (name.isNotEmpty) {
+                    final response = await UserService.createGroup(
+                      name,
+                      ownerId,
+                    );
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          response ? 'הקבוצה נוצרה' : 'נכשל ביצירת קבוצה',
+                        ),
+                      ),
+                    );
+                  }
+                },
+                child: const Text('צור'),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
-  Future<void> _addUserToGroup() async {
-    // Implementation left unchanged for brevity
-  }
 
-  Widget buildFriendlyButton({required String label, required IconData icon, required VoidCallback onPressed, Color color = Colors.blue, bool isDanger = false}) {
+  Widget buildFriendlyButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color color = Colors.blue,
+    bool isDanger = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10.0),
       child: SizedBox(
@@ -179,7 +263,9 @@ await CacheHelper.clearCache();
           style: ElevatedButton.styleFrom(
             backgroundColor: isDanger ? Colors.red : color,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             elevation: 4,
             padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
@@ -188,4 +274,34 @@ await CacheHelper.clearCache();
       ),
     );
   }
+}
+
+Widget buildFriendlyButton({
+  required String label,
+  required IconData icon,
+  required VoidCallback onPressed,
+  Color color = Colors.blue,
+  bool isDanger = false,
+}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10.0),
+    child: SizedBox(
+      width: double.infinity,
+      height: 60,
+      child: ElevatedButton.icon(
+        icon: Icon(icon, size: 24),
+        label: Text(label, style: const TextStyle(fontSize: 18)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isDanger ? Colors.red : color,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 4,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+        ),
+        onPressed: onPressed,
+      ),
+    ),
+  );
 }
