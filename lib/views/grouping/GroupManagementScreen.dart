@@ -4,10 +4,7 @@ import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 class GroupManagementScreen extends StatelessWidget {
   final VoidCallback onCreateGroup;
 
-  const GroupManagementScreen({
-    super.key,
-    required this.onCreateGroup,
-  });
+  const GroupManagementScreen({super.key, required this.onCreateGroup});
 
   void _navigateToAddUserToGroup(BuildContext context) {
     Navigator.push(
@@ -21,7 +18,15 @@ class GroupManagementScreen extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('ניהול קבוצות')),
+        appBar: AppBar(
+          title: const Text('  ניהול קבוצות'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(

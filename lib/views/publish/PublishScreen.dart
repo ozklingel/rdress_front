@@ -17,7 +17,9 @@ import 'dart:io' as io show File;
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
-import 'package:file_picker/file_picker.dart';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart'; // for kIsWeb
+import 'package:image_picker/image_picker.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -51,30 +53,29 @@ class _PublishScreenState extends State<PublishScreen> {
   Map<String, dynamic>? _selectedGroup;
   final TextEditingController _descriptionController = TextEditingController();
   File? _selectedImage;
-  io.File? _selectedImageFile; // for mobile
-  Uint8List? _selectedImageBytes; // for web
 
-  Future<void> _pickImage() async {
+  Uint8List? _selectedImageBytes;
+  XFile? _selectedImageFile;
+
+  Future<void> pickImage() async {
+    final ImagePicker picker = ImagePicker();
+
     if (kIsWeb) {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-        withData: true,
-      );
-
-      if (result != null && result.files.first.bytes != null) {
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        final bytes = await image.readAsBytes();
         setState(() {
-          _selectedImageBytes = result.files.first.bytes;
-          _selectedImageFile = null; // clear mobile image
+          _selectedImageBytes = bytes;
+          _selectedImageFile = image;
         });
       }
     } else {
-      final picker = ImagePicker();
-      final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-
-      if (pickedFile != null) {
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        final bytes = await image.readAsBytes();
         setState(() {
-          _selectedImageFile = io.File(pickedFile.path);
-          _selectedImageBytes = null; // clear web image
+          _selectedImageBytes = bytes;
+          _selectedImageFile = image;
         });
       }
     }
@@ -441,13 +442,10 @@ class _PublishScreenState extends State<PublishScreen> {
                   const SizedBox(height: 12),
 
                   ElevatedButton.icon(
-                    onPressed: _pickImage,
+                    onPressed: pickImage,
                     icon: const Icon(Icons.photo),
                     label: const Text('בחר תמונה'),
                   ),
-
-                  if (_selectedImageFile != null)
-                    Image.file(_selectedImageFile!, height: 150),
 
                   if (_selectedImageBytes != null)
                     Image.memory(_selectedImageBytes!, height: 150),
