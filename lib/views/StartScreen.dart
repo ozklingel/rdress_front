@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/userService.dart' as UserService;
+import 'package:parkit_front/views/common/MyParkingPlacesScreen.dart';
 import 'package:parkit_front/views/grouping/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,6 +55,41 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        drawer: Drawer(
+          child: FutureBuilder(
+            future: _userFuture,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) return const SizedBox.shrink();
+              final user = snapshot.data!;
+              return ListView(
+                children: [
+                  DrawerHeader(
+                    decoration: BoxDecoration(color: Colors.blue),
+                    child: Text(
+                      'שלום, ${user['username']}',
+                      style: TextStyle(color: Colors.white, fontSize: 24),
+                    ),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.local_parking),
+                    title: Text('החניות שלי'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder:
+                              (_) => MyParkingPlacesScreen(ownerId: user['id']),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+
         backgroundColor: Colors.grey[100],
         appBar: AppBar(title: const Text('Parkit'), centerTitle: true),
         body: Center(
@@ -243,7 +279,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
           ),
     );
   }
-
 
   Widget buildFriendlyButton({
     required String label,

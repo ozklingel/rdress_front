@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
-import 'package:parkit_front/const/constants.dart'; // Adjust if you have a config file
+import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/views/common/UserDetailsScreen.dart';
 
 class NotificationDetailScreen extends StatefulWidget {
   final String? parkingPlaceId;
@@ -11,17 +11,72 @@ class NotificationDetailScreen extends StatefulWidget {
   const NotificationDetailScreen({super.key, this.parkingPlaceId, this.userId});
 
   @override
-  State<NotificationDetailScreen> createState() =>
-      _NotificationDetailScreenState();
+  State<NotificationDetailScreen> createState() => _NotificationDetailScreenState();
 }
 
 class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   bool _isLoading = false;
   String? _message;
+  Map<String, dynamic>? _parkingData;
+  String? _catcherUsername;
+  bool _isFetchingDetails = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchParkingDetails();
+  }
+
+  Future<void> _fetchParkingDetails() async {
+    if (widget.parkingPlaceId == null) return;
+
+    final url = Uri.parse('${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}');
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        setState(() {
+          _parkingData = data;
+        });
+
+        final caughtBy = data['caught_by'];
+        if (caughtBy != null) {
+          _fetchUsername(caughtBy);
+        }
+      } else {
+        setState(() {
+          _message = '❌ נכשל בטעינת פרטי החניה (${response.statusCode})';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _message = '❌ שגיאה בטעינת הפרטים: $e';
+      });
+    } finally {
+      setState(() {
+        _isFetchingDetails = false;
+      });
+    }
+  }
+
+  Future<void> _fetchUsername(String userId) async {
+    final url = Uri.parse('${AppConfig.baseUrl}/users/$userId');
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final userData = jsonDecode(response.body);
+        setState(() {
+          _catcherUsername = userData['username'];
+        });
+      }
+    } catch (_) {
+      // ignore silently
+    }
+  }
 
   Future<void> _approveCatch() async {
     if (widget.parkingPlaceId == null || widget.parkingPlaceId!.isEmpty) {
-      setState(() => _message = "❌ No Parking Place ID provided");
+      setState(() => _message = "❌ לא סופק מזהה חניה");
       return;
     }
 
@@ -30,10 +85,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       _message = null;
     });
 
-    final url = Uri.parse(
-      '${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}/catch',
-    );
-
+    final url = Uri.parse('${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}/catch');
     try {
       final body = <String, dynamic>{};
       if (widget.userId != null && widget.userId!.isNotEmpty) {
@@ -47,79 +99,124 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       );
 
       if (response.statusCode == 200) {
-        setState(() => _message = "✅ Parking place caught successfully");
+        setState(() => _message = "✅ החניה נתפסה בהצלחה");
       } else {
         setState(() {
-          _message =
-              "❌ Failed to catch:\n${response.statusCode} ${response.reasonPhrase}\n${response.body}";
+          _message = "❌ כשל בתפיסת החניה:\n${response.statusCode} ${response.reasonPhrase}\n${response.body}";
         });
       }
     } catch (e) {
-      setState(() => _message = "❌ Error: $e");
+      setState(() => _message = "❌ שגיאה: $e");
     } finally {
       setState(() => _isLoading = false);
     }
   }
 
+  Widget _buildParkingDetailRow(String label, Widget valueWidget) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        children: [
+          Text(
+            '$label: ',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          Expanded(child: valueWidget),
+        ],
+      ),
+    );
+  }
+
+  void _navigateToUserDetails(String userId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserDetailsScreen(userId: userId),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notification Details')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Parking Place ID:',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            SelectableText(
-              widget.parkingPlaceId ?? 'Not provided',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Caught By User ID:',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            SelectableText(
-              widget.userId ?? 'Not provided',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _approveCatch,
-                child:
-                    _isLoading
-                        ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('פרטי החניה')),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: _isFetchingDetails
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_parkingData != null) ...[
+                        _buildParkingDetailRow('כתובת',
+                            Text(_parkingData!['address'] ?? 'לא זמין')),
+                        if (_parkingData!['caught_by'] != null)
+                          _buildParkingDetailRow(
+                            'מבקש',
+                            GestureDetector(
+                              onTap: () => _navigateToUserDetails(_parkingData!['caught_by']),
+                              child: Text(
+                                _catcherUsername ?? 'משתמש',
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
                           ),
-                        )
-                        : const Text('Approve Catch'),
-              ),
-            ),
-            if (_message != null) ...[
-              const SizedBox(height: 20),
-              Text(
-                _message!,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: _message!.startsWith('✅') ? Colors.green : Colors.red,
+                        _buildParkingDetailRow('קו רוחב',
+                            Text(_parkingData!['latitude']?.toString() ?? 'לא זמין')),
+                        _buildParkingDetailRow('קו אורך',
+                            Text(_parkingData!['longitude']?.toString() ?? 'לא זמין')),
+                        _buildParkingDetailRow('מזהה בעלים',
+                            Text(_parkingData!['owner_id'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('שעת התחלה',
+                            Text(_parkingData!['start_time'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('שעת סיום',
+                            Text(_parkingData!['end_time'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('חיבור לחשמל',
+                            Text(_parkingData!['is_connected_to_electricity'].toString())),
+                        if (_parkingData!['description'] != null)
+                          _buildParkingDetailRow('תיאור',
+                              Text(_parkingData!['description'])),
+                        const SizedBox(height: 24),
+                      ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _approveCatch,
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('אישור תפיסת חניה'),
+                        ),
+                      ),
+                      if (_message != null) ...[
+                        const SizedBox(height: 20),
+                        Text(
+                          _message!,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _message!.startsWith('✅') ? Colors.green : Colors.red,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ],
         ),
       ),
     );
   }
 }
+
+
