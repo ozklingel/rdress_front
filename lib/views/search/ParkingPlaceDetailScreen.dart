@@ -33,11 +33,10 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _sendNotificationToOwner(BuildContext context) async {
+  Future<void> _sendNotificationToOwner(BuildContext context,userId,parkingPlaceId) async {
     final success = await OwnerService.sendNotificationToOwner(
-      parkingPlace.owner,
+      parkingPlace.owner,userId,parkingPlaceId
     );
-    print("My FCM token: ${await FirebaseMessaging.instance.getToken()}");
 
     if (success) {
       ScaffoldMessenger.of(
@@ -58,6 +57,7 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
       parkingPlace.latitude,
       parkingPlace.longitude,
     );
+    final userId = CacheHelper.getUserId();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Parking Place Details')),
@@ -116,13 +116,12 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.notifications),
                 label: const Text('שלח נוטיפיקציה לבעל המקום'),
-                onPressed: () => _sendNotificationToOwner(context),
+                onPressed: () => _sendNotificationToOwner(context,userId,parkingPlace.id),
               ),
             ),
 
             ElevatedButton(
               onPressed: () async {
-              final userId = CacheHelper.getUserId();
 
                 var _userId = userId;
                 Navigator.push(

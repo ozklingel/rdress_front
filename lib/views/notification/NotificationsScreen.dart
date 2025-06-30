@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:parkit_front/models/NotificationItem.dart';
+import 'package:parkit_front/models/user.dart';
 import 'package:parkit_front/services/NotificationService.dart';
-
+import 'package:parkit_front/views/notification/NotificationDetailScreen.dart';
 
 class NotificationScreen extends StatefulWidget {
   final String ownerId;
@@ -18,7 +19,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-    _futureNotifications = NotificationService.fetchNotifications(widget.ownerId);
+    _futureNotifications = NotificationService.fetchNotifications(
+      widget.ownerId,
+    );
   }
 
   @override
@@ -35,7 +38,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
           } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return const Center(child: Text("אין הודעות."));
           }
-
           final notifications = snapshot.data!;
           return ListView.builder(
             itemCount: notifications.length,
@@ -50,9 +52,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     children: [
                       Text(n.body),
                       const SizedBox(height: 5),
-                      Text(n.createdAt, style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      Text(
+                        n.createdAt,
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
                     ],
                   ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (_) => NotificationDetailScreen(
+                              parkingPlaceId: n.parkingPlaceId ?? '',
+                              userId: n.caughtBy ?? '',
+                            ),
+                      ),
+                    );
+                  },
                 ),
               );
             },

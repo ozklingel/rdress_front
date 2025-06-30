@@ -1,6 +1,7 @@
 import 'dart:io';
 
 class ParkingPlace {
+  final String id; // ← NEW
   final String address;
   final String owner;
   final String startTime;
@@ -14,6 +15,7 @@ class ParkingPlace {
   final String? imageUrl; // Optional: used when retrieving image from backend
 
   ParkingPlace({
+    required this.id, // ← NEW
     required this.address,
     required this.owner,
     required this.startTime,
@@ -29,6 +31,7 @@ class ParkingPlace {
 
   Map<String, dynamic> toJson() {
     return {
+      'id': id, // ← NEW
       'address': address,
       'owner': owner,
       'start_time': startTime,
@@ -44,6 +47,7 @@ class ParkingPlace {
 
   factory ParkingPlace.fromJson(Map<String, dynamic> json) {
     return ParkingPlace(
+      id: json['id'], // ← NEW
       address: json['address'],
       owner: json['owner'],
       startTime: json['start_time'],

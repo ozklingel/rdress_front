@@ -5,17 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
 import 'views/StartScreen.dart';
 import 'views/auth/SignInPage.dart';
 import 'views/auth/SignUpPage.dart';
-import 'package:hive_flutter/hive_flutter.dart';
+import 'views/notification/NotificationDetailScreen.dart'; // <-- Add this import
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: ".env"); // <-- this must be correct
-    await Hive.initFlutter();
-
+  await dotenv.load(fileName: ".env");
+  await Hive.initFlutter();
   await Hive.openBox('cache');
+
   if (kIsWeb) {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
@@ -30,7 +32,8 @@ Future<void> main() async {
   } else {
     await Firebase.initializeApp();
   }
-  runApp(const ProviderScope(child: MyApp())); // <-- Wrapped with ProviderScope
+
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatelessWidget {
@@ -38,6 +41,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Handle foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       print('📩 Received a foreground message!');
       if (message.notification != null) {
@@ -46,7 +50,21 @@ class MyApp extends StatelessWidget {
       }
     });
 
+    // Handle notification taps (background & terminated)
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      final placeId = message.data['place_id'];
+      if (placeId != null) {
+        Navigator.push(
+          navigatorKey.currentContext!,
+          MaterialPageRoute(
+            builder: (_) => NotificationDetailScreen(parkingPlaceId: placeId),
+          ),
+        );
+      }
+    });
+
     return MaterialApp(
+      navigatorKey: navigatorKey, // Required for global context access
       title: 'Parking Finder',
       theme: ThemeData(primarySwatch: Colors.blue),
       initialRoute: '/',
@@ -58,3 +76,6 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+// Global navigator key to allow navigation outside widget tree
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
