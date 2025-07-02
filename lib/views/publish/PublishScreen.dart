@@ -1,25 +1,19 @@
-// unchanged imports
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:parkit_front/CacheHelper.dart';
-import 'package:parkit_front/services/userService.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../models/ParkingPlace.dart';
-import '../../services/ParkingService.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+
+import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
-import 'dart:io' as io show File;
-import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:image_picker/image_picker.dart';
-import 'dart:typed_data';
-import 'package:flutter/foundation.dart'; // for kIsWeb
-import 'package:image_picker/image_picker.dart';
+import 'package:parkit_front/services/userService.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -31,61 +25,47 @@ class PublishScreen extends StatefulWidget {
 class _PublishScreenState extends State<PublishScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
-  final _ownerController = TextEditingController();
-  final _timePeriodController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  final _groupSearchController = TextEditingController();
+
   double? _latitude = 37.7749;
   double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
-  GoogleMapController? _mapController;
   DateTime? _startTime;
   DateTime? _endTime;
+
   final FocusNode _addressFocusNode = FocusNode();
   final GlobalKey _addressKey = GlobalKey();
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
   List<dynamic> _placePredictions = [];
-  static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
   Timer? _debounce;
+  static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
 
-  final TextEditingController _groupSearchController = TextEditingController();
   List<Map<String, dynamic>> _groupSuggestions = [];
   bool _showGroupSuggestions = false;
   Map<String, dynamic>? _selectedGroup;
-  final TextEditingController _descriptionController = TextEditingController();
-  File? _selectedImage;
-
   Uint8List? _selectedImageBytes;
   XFile? _selectedImageFile;
+final MapController _mapController = MapController();
 
   Future<void> pickImage() async {
     final ImagePicker picker = ImagePicker();
-
-    if (kIsWeb) {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-      if (image != null) {
-        final bytes = await image.readAsBytes();
-        setState(() {
-          _selectedImageBytes = bytes;
-          _selectedImageFile = image;
-        });
-      }
-    } else {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-      if (image != null) {
-        final bytes = await image.readAsBytes();
-        setState(() {
-          _selectedImageBytes = bytes;
-          _selectedImageFile = image;
-        });
-      }
+    final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      final bytes = await image.readAsBytes();
+      setState(() {
+        _selectedImageBytes = bytes;
+        _selectedImageFile = image;
+      });
     }
   }
 
   @override
   void dispose() {
     _addressController.dispose();
-    _ownerController.dispose();
-    _timePeriodController.dispose();
+    _descriptionController.dispose();
+    _groupSearchController.dispose();
     _debounce?.cancel();
     _removeOverlay();
     super.dispose();
@@ -94,12 +74,9 @@ class _PublishScreenState extends State<PublishScreen> {
   @override
   void initState() {
     super.initState();
-
     _addressFocusNode.addListener(() {
       if (!_addressFocusNode.hasFocus) {
-        Future.delayed(const Duration(milliseconds: 200), () {
-          _removeOverlay();
-        });
+        Future.delayed(const Duration(milliseconds: 200), _removeOverlay);
       } else if (_addressController.text.isNotEmpty) {
         _fetchPlacePredictions(_addressController.text);
       }
@@ -114,11 +91,7 @@ class _PublishScreenState extends State<PublishScreen> {
   }
 
   Future<void> _fetchPlacePredictions(String input) async {
-    if (input.isEmpty) {
-      _placePredictions = [];
-      _updateOverlay();
-      return;
-    }
+    if (input.isEmpty) return;
 
     final String url =
         '${AppConfig.baseUrl}/parking_place/google_map/autocomplete?input=${Uri.encodeComponent(input)}';
@@ -126,14 +99,8 @@ class _PublishScreenState extends State<PublishScreen> {
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-
-      if (json['status'] == 'OK') {
-        _placePredictions = json['predictions'];
-      } else {
-        _placePredictions = [];
-      }
-    } catch (e) {
-      debugPrint('Error fetching predictions: $e');
+      _placePredictions = json['status'] == 'OK' ? json['predictions'] : [];
+    } catch (_) {
       _placePredictions = [];
     }
 
@@ -142,52 +109,36 @@ class _PublishScreenState extends State<PublishScreen> {
 
   Future<void> _selectPlace(String placeId, String description) async {
     _removeOverlay();
-
     final String url =
         '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
 
     try {
       final response = await http.get(Uri.parse(url));
       final json = jsonDecode(response.body);
-
       if (json['status'] == 'OK') {
         final location = json['result']['geometry']['location'];
-        final lat = location['lat'];
-        final lng = location['lng'];
-
         setState(() {
           _addressController.text = description;
-          _latitude = lat;
-          _longitude = lng;
-          _placePredictions = [];
-        });
+          _latitude = location['lat'];
+          _longitude = location['lng'];
+          _mapController.move(LatLng(_latitude!, _longitude!), 14);
 
-        if (_mapController != null) {
-          _mapController!.animateCamera(
-            CameraUpdate.newLatLng(LatLng(lat, lng)),
-          );
-        }
+        });
       }
-    } catch (e) {
+    } catch (_) {
       showDialog(
         context: context,
         builder:
-            (context) => AlertDialog(
-              title: const Text('שגיאה'),
-              content: Text('אירעה שגיאה:\n$e'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('אישור'),
-                ),
-              ],
+            (context) => const AlertDialog(
+              title: Text('שגיאה'),
+              content: Text('אירעה שגיאה בקבלת כתובת'),
             ),
       );
     }
   }
 
   void _onAddressChanged(String input) {
-    if (_debounce?.isActive ?? false) _debounce?.cancel();
+    _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
       _fetchPlacePredictions(input);
     });
@@ -202,21 +153,13 @@ class _PublishScreenState extends State<PublishScreen> {
       initialDate: initial ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2100),
-      builder: (context, child) {
-        return Directionality(textDirection: TextDirection.rtl, child: child!);
-      },
     );
     if (date == null) return null;
-
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(initial ?? DateTime.now()),
-      builder: (context, child) {
-        return Directionality(textDirection: TextDirection.rtl, child: child!);
-      },
     );
     if (time == null) return null;
-
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
@@ -226,8 +169,6 @@ class _PublishScreenState extends State<PublishScreen> {
       if (_placePredictions.isNotEmpty && _addressFocusNode.hasFocus) {
         _overlayEntry = _createOverlayEntry();
         Overlay.of(context)?.insert(_overlayEntry!);
-      } else {
-        _overlayEntry = null;
       }
     });
   }
@@ -266,92 +207,17 @@ class _PublishScreenState extends State<PublishScreen> {
                         prediction['description'],
                         textDirection: TextDirection.rtl,
                       ),
-                      onTap: () {
-                        _selectPlace(
-                          prediction['place_id'],
-                          prediction['description'],
-                        );
-                        _addressFocusNode.unfocus();
-                      },
+                      onTap:
+                          () => _selectPlace(
+                            prediction['place_id'],
+                            prediction['description'],
+                          ),
                     );
                   },
                 ),
               ),
             ),
           ),
-    );
-  }
-
-  Widget _buildGroupAutocomplete() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextFormField(
-          controller: _groupSearchController,
-          textAlign: TextAlign.right,
-          decoration: InputDecoration(
-            labelText: 'בחר קבוצה לפרסום (לא חובה)',
-            suffixIcon:
-                _showGroupSuggestions
-                    ? IconButton(
-                      icon: Icon(Icons.close),
-                      onPressed: () {
-                        setState(() {
-                          _groupSearchController.clear();
-                          _groupSuggestions.clear();
-                          _showGroupSuggestions = false;
-                          _selectedGroup = null;
-                        });
-                      },
-                    )
-                    : null,
-          ),
-          validator: (_) => null, // optional
-          onChanged: (val) async {
-            if (val.length < 2) {
-              setState(() {
-                _groupSuggestions = [];
-                _showGroupSuggestions = false;
-                _selectedGroup = null;
-              });
-              return;
-            }
-            final groups = await searchGroupsByName(val);
-            setState(() {
-              _groupSuggestions = groups;
-              _showGroupSuggestions = groups.isNotEmpty;
-              _selectedGroup = null;
-            });
-          },
-        ),
-        if (_showGroupSuggestions)
-          Container(
-            height: 150,
-            margin: const EdgeInsets.only(top: 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              color: Colors.white,
-            ),
-            child: ListView.builder(
-              itemCount: _groupSuggestions.length,
-              itemBuilder: (context, index) {
-                final group = _groupSuggestions[index];
-                return ListTile(
-                  title: Text(group['name'], textAlign: TextAlign.right),
-                  onTap: () {
-                    setState(() {
-                      _groupSearchController.text = group['name'];
-                      _selectedGroup = group;
-                      _showGroupSuggestions = false;
-                      _groupSuggestions = [];
-                    });
-                  },
-                );
-              },
-            ),
-          ),
-        const SizedBox(height: 16),
-      ],
     );
   }
 
@@ -371,7 +237,6 @@ class _PublishScreenState extends State<PublishScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildGroupAutocomplete(),
                   CompositedTransformTarget(
                     link: _layerLink,
                     child: TextFormField(
@@ -408,7 +273,6 @@ class _PublishScreenState extends State<PublishScreen> {
                             _startTime != null
                                 ? 'התחלה: ${_startTime!.toLocal()}'
                                 : 'בחר שעת התחלה',
-                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),
@@ -427,35 +291,28 @@ class _PublishScreenState extends State<PublishScreen> {
                             _endTime != null
                                 ? 'סיום: ${_endTime!.toLocal()}'
                                 : 'בחר שעת סיום',
-                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
                   TextFormField(
                     controller: _descriptionController,
                     decoration: const InputDecoration(labelText: 'תיאור'),
                     maxLines: 3,
                   ),
-
                   const SizedBox(height: 12),
-
                   ElevatedButton.icon(
                     onPressed: pickImage,
                     icon: const Icon(Icons.photo),
                     label: const Text('בחר תמונה'),
                   ),
-
                   if (_selectedImageBytes != null)
                     Image.memory(_selectedImageBytes!, height: 150),
-
                   const SizedBox(height: 16),
                   SwitchListTile(
-                    title: const Text(
-                      'מחובר לחשמל',
-                      textAlign: TextAlign.right,
-                    ),
+                    title: const Text('מחובר לחשמל'),
                     value: _isConnectedToElectricity,
                     onChanged:
                         (val) =>
@@ -464,30 +321,44 @@ class _PublishScreenState extends State<PublishScreen> {
                   const SizedBox(height: 16),
                   const Text(
                     'הקש על המפה לבחירת מיקום:',
-                    textAlign: TextAlign.right,
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   SizedBox(
                     height: MediaQuery.of(context).size.height * 0.5,
-                    child: GoogleMap(
-                      onMapCreated: (controller) => _mapController = controller,
-                      initialCameraPosition: CameraPosition(
-                        target: LatLng(_latitude!, _longitude!),
+                    child: FlutterMap(
+                        mapController: _mapController,
+
+                      options: MapOptions(
+                        center: LatLng(_latitude!, _longitude!),
                         zoom: 14,
+                        onTap: (tapPos, latlng) => _onMapTap(latlng),
                       ),
-                      onTap: _onMapTap,
-                      markers: {
-                        Marker(
-                          markerId: const MarkerId('selected-location'),
-                          position: LatLng(_latitude!, _longitude!),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          subdomains: ['a', 'b', 'c'],
                         ),
-                      },
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: LatLng(_latitude!, _longitude!),
+                              width: 40,
+                              height: 40,
+                              child: const Icon(
+                                Icons.location_pin,
+                                size: 40,
+                                color: Colors.red,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                    textAlign: TextAlign.right,
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
@@ -501,7 +372,6 @@ class _PublishScreenState extends State<PublishScreen> {
                           '${AppConfig.baseUrl}/parking_place/create',
                         );
                         var request = http.MultipartRequest('POST', uri);
-
                         request.fields['address'] = _addressController.text;
                         request.fields['owner_id'] = _userId!;
                         request.fields['latitude'] = _latitude.toString();
@@ -519,51 +389,34 @@ class _PublishScreenState extends State<PublishScreen> {
                           request.fields['group_id'] = _selectedGroup!['id'];
                         }
 
-                        if (_selectedImage != null) {
+                        if (_selectedImageFile != null && !kIsWeb) {
                           request.files.add(
                             await http.MultipartFile.fromPath(
                               'image',
-                              _selectedImage!.path,
+                              _selectedImageFile!.path,
                             ),
                           );
                         }
 
                         final response = await request.send();
-
+                        final respStr = await response.stream.bytesToString();
                         if (response.statusCode == 201) {
                           if (mounted) Navigator.pop(context);
                           showDialog(
                             context: context,
                             builder:
-                                (context) => AlertDialog(
-                                  title: const Text('הצלחה'),
-                                  content: const Text(
-                                    'מקום החניה פורסם בהצלחה!',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.of(context).pop(),
-                                      child: const Text('אישור'),
-                                    ),
-                                  ],
+                                (context) => const AlertDialog(
+                                  title: Text('הצלחה'),
+                                  content: Text('מקום החניה פורסם בהצלחה!'),
                                 ),
                           );
                         } else {
-                          final respStr = await response.stream.bytesToString();
                           showDialog(
                             context: context,
                             builder:
                                 (context) => AlertDialog(
                                   title: const Text('שגיאה'),
                                   content: Text('נכשל בשליחה: $respStr'),
-                                  actions: [
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.of(context).pop(),
-                                      child: const Text('סגור'),
-                                    ),
-                                  ],
                                 ),
                           );
                         }

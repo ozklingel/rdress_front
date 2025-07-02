@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
 import 'package:parkit_front/views/search/ParkingPlaceDetailScreen.dart';
@@ -50,4 +49,3 @@ class ResultListScreen extends StatelessWidget {
     );
   }
 }
-

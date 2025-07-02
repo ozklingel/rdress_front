@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
@@ -10,6 +9,9 @@ import 'package:parkit_front/views/search/ParkingPlaceDetailScreen.dart';
 import 'package:parkit_front/views/chat/chat_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 class ParkingPlaceDetailScreen extends StatelessWidget {
   final ParkingPlace parkingPlace;
@@ -33,9 +35,15 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _sendNotificationToOwner(BuildContext context,userId,parkingPlaceId) async {
+  Future<void> _sendNotificationToOwner(
+    BuildContext context,
+    userId,
+    parkingPlaceId,
+  ) async {
     final success = await OwnerService.sendNotificationToOwner(
-      parkingPlace.owner,userId,parkingPlaceId
+      parkingPlace.owner,
+      userId,
+      parkingPlaceId,
     );
 
     if (success) {
@@ -68,19 +76,34 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
           children: [
             SizedBox(
               height: 250,
-              child: GoogleMap(
-                initialCameraPosition: CameraPosition(
-                  target: position,
+              child: FlutterMap(
+                options: MapOptions(
+                  center: position,
                   zoom: 16,
+                  interactiveFlags: InteractiveFlag.all,
                 ),
-                markers: {
-                  Marker(
-                    markerId: const MarkerId('parkingPlaceMarker'),
-                    position: position,
-                    infoWindow: InfoWindow(title: parkingPlace.address),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    subdomains: const ['a', 'b', 'c'],
+                    userAgentPackageName: 'com.example.app',
                   ),
-                },
-                zoomControlsEnabled: false,
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: position,
+                        width: 40,
+                        height: 40,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: Colors.red,
+                          size: 40,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -116,13 +139,16 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.notifications),
                 label: const Text('שלח נוטיפיקציה לבעל המקום'),
-                onPressed: () => _sendNotificationToOwner(context,userId,parkingPlace.id),
+                onPressed:
+                    () => _sendNotificationToOwner(
+                      context,
+                      userId,
+                      parkingPlace.id,
+                    ),
               ),
             ),
-
             ElevatedButton(
               onPressed: () async {
-
                 var _userId = userId;
                 Navigator.push(
                   context,
@@ -131,7 +157,8 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                         (_) => ChatScreen(
                           ownerId: parkingPlace.owner,
                           currentUserId:
-                              _userId ?? '', // Replace this with actual current user ID
+                              _userId ??
+                              '', // Replace this with actual current user ID
                         ),
                   ),
                 );

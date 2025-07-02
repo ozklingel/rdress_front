@@ -7,7 +7,8 @@ import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/services/ParkingService.dart';
 import 'package:parkit_front/views/search/ResultListScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/const/constants.dart';
 
@@ -24,7 +25,6 @@ class _PublishScreenState extends State<FilterScreen> {
   double? _latitude = 37.7749;
   double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
-  GoogleMapController? _mapController;
   DateTime? _startTime;
   DateTime? _endTime;
   final FocusNode _addressFocusNode = FocusNode();
@@ -38,197 +38,26 @@ class _PublishScreenState extends State<FilterScreen> {
   bool _isLoading = false;
 
   @override
-  Widget build(BuildContext context) {
-    if (_userId == "") {
-      return const Center(child: CircularProgressIndicator());
-    }
+  void initState() {
+    super.initState();
+    _loadUser();
 
-    return Directionality(
-      // Enables Hebrew layout
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(title: const Text('חיפוש חניה')),
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CompositedTransformTarget(
-                    link: _layerLink,
-                    child: TextFormField(
-                      key: _addressKey,
-                      focusNode: _addressFocusNode,
-                      controller: _addressController,
-                      decoration: const InputDecoration(
-                        labelText: 'כתובת',
-                        suffixIcon: Icon(Icons.search),
-                      ),
-                      validator:
-                          (value) =>
-                              value == null || value.isEmpty
-                                  ? 'אנא הזן כתובת'
-                                  : null,
-                      onChanged: _onAddressChanged,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.access_time),
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _startTime,
-                            );
-                            if (picked != null)
-                              setState(() => _startTime = picked);
-                          },
-                          label: Text(
-                            _startTime != null
-                                ? 'התחלה: ${_startTime!.toLocal()}'
-                                : 'בחר זמן התחלה',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.access_time_filled),
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _endTime,
-                            );
-                            if (picked != null)
-                              setState(() => _endTime = picked);
-                          },
-                          label: Text(
-                            _endTime != null
-                                ? 'סיום: ${_endTime!.toLocal()}'
-                                : 'בחר זמן סיום',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('מחובר לחשמל'),
-                    value: _isConnectedToElectricity,
-                    onChanged:
-                        (val) =>
-                            setState(() => _isConnectedToElectricity = val),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('לחץ על המפה כדי לבחור מיקום:'),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 400,
-                    child: GoogleMap(
-                      onMapCreated: (controller) {
-                        _mapController = controller;
-                      },
-                      initialCameraPosition: CameraPosition(
-                        target: LatLng(_latitude!, _longitude!),
-                        zoom: 14,
-                      ),
-                      onTap: _onMapTap,
-                      markers: {
-                        Marker(
-                          markerId: const MarkerId('selected-location'),
-                          position: LatLng(_latitude!, _longitude!),
-                        ),
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: ElevatedButton.icon(
-                      icon:
-                          _isLoading
-                              ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                              : const Icon(Icons.send),
-                      label: Text(_isLoading ? '' : 'שלח'),
-                      onPressed:
-                          _isLoading
-                              ? null
-                              : () async {
-                                if (!_formKey.currentState!.validate() ||
-                                    _latitude == null ||
-                                    _longitude == null ||
-                                    _startTime == null ||
-                                    _endTime == null) {
-                                  return;
-                                }
-
-                                setState(() => _isLoading = true);
-
-                                try {
-                                  final parkingService = ParkingService();
-
-                                  final results = await parkingService
-                                      .fetchParkingPlacesByLocation(
-                                        latitude: _latitude!,
-                                        longitude: _longitude!,
-                                        startTime: _startTime!,
-                                        endTime: _endTime!,
-                                      );
-
-                                  if (!mounted) return;
-
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder:
-                                          (_) => ResultListScreen(
-                                            results: results,
-                                          ),
-                                    ),
-                                  );
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('שגיאה: ${e.toString()}'),
-                                      ),
-                                    );
-                                  }
-                                } finally {
-                                  if (mounted)
-                                    setState(() => _isLoading = false);
-                                }
-                              },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    _addressFocusNode.addListener(() {
+      if (!_addressFocusNode.hasFocus) {
+        Future.delayed(const Duration(milliseconds: 200), () {
+          _removeOverlay();
+        });
+      } else if (_addressController.text.isNotEmpty) {
+        _fetchPlacePredictions(_addressController.text);
+      }
+    });
   }
 
-  @override
-  void dispose() {
-    _addressController.dispose();
-    _debounce?.cancel();
-    _removeOverlay();
-    super.dispose();
+  Future<void> _loadUser() async {
+    final userId = CacheHelper.getUserId();
+    setState(() {
+      _userId = userId!;
+    });
   }
 
   void _onMapTap(LatLng position) {
@@ -287,26 +116,21 @@ class _PublishScreenState extends State<FilterScreen> {
           _placePredictions = [];
         });
 
-        if (_mapController != null) {
-          _mapController!.animateCamera(
-            CameraUpdate.newLatLng(LatLng(lat, lng)),
-          );
-        }
+        // No direct animateCamera equivalent; update map center by rebuilding with new coords
       }
     } catch (e) {
       showDialog(
         context: context,
-        builder:
-            (context) => AlertDialog(
-              title: const Text('שגיאה'),
-              content: Text('אירעה שגיאה:\n$e'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('אישור'),
-                ),
-              ],
+        builder: (context) => AlertDialog(
+          title: const Text('שגיאה'),
+          content: Text('אירעה שגיאה:\n$e'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('אישור'),
             ),
+          ],
+        ),
       );
     }
   }
@@ -363,62 +187,219 @@ class _PublishScreenState extends State<FilterScreen> {
     var offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder:
-          (context) => Positioned(
-            width: size.width,
-            left: offset.dx,
-            top: offset.dy + size.height + 5.0,
-            child: CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: Offset(0.0, size.height + 5),
-              child: Material(
-                elevation: 4.0,
-                child: ListView.builder(
-                  padding: EdgeInsets.zero,
-                  shrinkWrap: true,
-                  itemCount: _placePredictions.length,
-                  itemBuilder: (context, index) {
-                    final prediction = _placePredictions[index];
-                    return ListTile(
-                      title: Text(prediction['description']),
-                      onTap: () {
-                        _selectPlace(
-                          prediction['place_id'],
-                          prediction['description'],
-                        );
-                        _addressFocusNode.unfocus();
-                      },
+      builder: (context) => Positioned(
+        width: size.width,
+        left: offset.dx,
+        top: offset.dy + size.height + 5.0,
+        child: CompositedTransformFollower(
+          link: _layerLink,
+          showWhenUnlinked: false,
+          offset: Offset(0.0, size.height + 5),
+          child: Material(
+            elevation: 4.0,
+            child: ListView.builder(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              itemCount: _placePredictions.length,
+              itemBuilder: (context, index) {
+                final prediction = _placePredictions[index];
+                return ListTile(
+                  title: Text(prediction['description']),
+                  onTap: () {
+                    _selectPlace(
+                      prediction['place_id'],
+                      prediction['description'],
                     );
+                    _addressFocusNode.unfocus();
                   },
-                ),
-              ),
+                );
+              },
             ),
           ),
+        ),
+      ),
     );
   }
 
-  Future<void> _loadUser() async {
-    final userId = CacheHelper.getUserId();
+  @override
+  Widget build(BuildContext context) {
+    if (_userId == "") {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-    setState(() {
-      _userId = userId!;
-    });
+    final selectedLatLng = LatLng(_latitude!, _longitude!);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('חיפוש חניה')),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CompositedTransformTarget(
+                    link: _layerLink,
+                    child: TextFormField(
+                      key: _addressKey,
+                      focusNode: _addressFocusNode,
+                      controller: _addressController,
+                      decoration: const InputDecoration(
+                        labelText: 'כתובת',
+                        suffixIcon: Icon(Icons.search),
+                      ),
+                      validator: (value) =>
+                          value == null || value.isEmpty ? 'אנא הזן כתובת' : null,
+                      onChanged: _onAddressChanged,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.access_time),
+                          onPressed: () async {
+                            final picked = await _pickDateTime(context, _startTime);
+                            if (picked != null) setState(() => _startTime = picked);
+                          },
+                          label: Text(
+                            _startTime != null
+                                ? 'התחלה: ${_startTime!.toLocal()}'
+                                : 'בחר זמן התחלה',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.access_time_filled),
+                          onPressed: () async {
+                            final picked = await _pickDateTime(context, _endTime);
+                            if (picked != null) setState(() => _endTime = picked);
+                          },
+                          label: Text(
+                            _endTime != null
+                                ? 'סיום: ${_endTime!.toLocal()}'
+                                : 'בחר זמן סיום',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    title: const Text('מחובר לחשמל'),
+                    value: _isConnectedToElectricity,
+                    onChanged: (val) => setState(() => _isConnectedToElectricity = val),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('לחץ על המפה כדי לבחור מיקום:'),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 400,
+                    child: FlutterMap(
+                      options: MapOptions(
+                        center: selectedLatLng,
+                        zoom: 14.0,
+                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.example.parkit',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: selectedLatLng,
+                              width: 40,
+                              height: 40,
+                              child:
+                                  const Icon(Icons.location_pin, color: Colors.red, size: 40),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                  ),
+                  const SizedBox(height: 20),
+                  Center(
+                    child: ElevatedButton.icon(
+                      icon: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send),
+                      label: Text(_isLoading ? '' : 'שלח'),
+                      onPressed: _isLoading
+                          ? null
+                          : () async {
+                              if (!_formKey.currentState!.validate() ||
+                                  _latitude == null ||
+                                  _longitude == null ||
+                                  _startTime == null ||
+                                  _endTime == null) {
+                                return;
+                              }
+
+                              setState(() => _isLoading = true);
+
+                              try {
+                                final parkingService = ParkingService();
+
+                                final results = await parkingService
+                                    .fetchParkingPlacesByLocation(
+                                      latitude: _latitude!,
+                                      longitude: _longitude!,
+                                      startTime: _startTime!,
+                                      endTime: _endTime!,
+                                    );
+
+                                if (!mounted) return;
+
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ResultListScreen(results: results),
+                                  ),
+                                );
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('שגיאה: ${e.toString()}'),
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (mounted) setState(() => _isLoading = false);
+                              }
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
-  void initState() {
-    super.initState();
-    _loadUser();
-
-    _addressFocusNode.addListener(() {
-      if (!_addressFocusNode.hasFocus) {
-        Future.delayed(Duration(milliseconds: 200), () {
-          _removeOverlay();
-        });
-      } else if (_addressController.text.isNotEmpty) {
-        _fetchPlacePredictions(_addressController.text);
-      }
-    });
+  void dispose() {
+    _addressController.dispose();
+    _debounce?.cancel();
+    _removeOverlay();
+    super.dispose();
   }
 }
