@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:parkit_front/models/NotificationItem.dart';
-import 'package:parkit_front/models/user.dart';
 import 'package:parkit_front/services/NotificationService.dart';
 import 'package:parkit_front/views/notification/NotificationDetailScreen.dart';
 
@@ -27,7 +26,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("הודעות")),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: Text("הודעות")),
       body: FutureBuilder<List<NotificationItem>>(
         future: _futureNotifications,
         builder: (context, snapshot) {

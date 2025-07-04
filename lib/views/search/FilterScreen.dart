@@ -36,6 +36,7 @@ class _PublishScreenState extends State<FilterScreen> {
   Timer? _debounce;
   late String _userId = "";
   bool _isLoading = false;
+final MapController _mapController = MapController();
 
   @override
   void initState() {
@@ -93,47 +94,47 @@ class _PublishScreenState extends State<FilterScreen> {
 
     _updateOverlay();
   }
+Future<void> _selectPlace(String placeId, String description) async {
+  _removeOverlay();
 
-  Future<void> _selectPlace(String placeId, String description) async {
-    _removeOverlay();
+  final String url =
+      '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
 
-    final String url =
-        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
+  try {
+    final response = await http.get(Uri.parse(url));
+    final json = jsonDecode(response.body);
 
-    try {
-      final response = await http.get(Uri.parse(url));
-      final json = jsonDecode(response.body);
+    if (json['status'] == 'OK') {
+      final location = json['result']['geometry']['location'];
+      final lat = location['lat'];
+      final lng = location['lng'];
 
-      if (json['status'] == 'OK') {
-        final location = json['result']['geometry']['location'];
-        final lat = location['lat'];
-        final lng = location['lng'];
+      setState(() {
+        _addressController.text = description;
+        _latitude = lat;
+        _longitude = lng;
+        _placePredictions = [];
+      });
 
-        setState(() {
-          _addressController.text = description;
-          _latitude = lat;
-          _longitude = lng;
-          _placePredictions = [];
-        });
-
-        // No direct animateCamera equivalent; update map center by rebuilding with new coords
-      }
-    } catch (e) {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('שגיאה'),
-          content: Text('אירעה שגיאה:\n$e'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('אישור'),
-            ),
-          ],
-        ),
-      );
+      _mapController.move(LatLng(lat, lng), 14.0); // 👈 Move the map
     }
+  } catch (e) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('שגיאה'),
+        content: Text('אירעה שגיאה:\n$e'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('אישור'),
+          ),
+        ],
+      ),
+    );
   }
+}
+
 
   void _onAddressChanged(String input) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
@@ -232,7 +233,12 @@ class _PublishScreenState extends State<FilterScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('חיפוש חניה')),
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('חיפוש חניה')),
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Form(
@@ -302,29 +308,30 @@ class _PublishScreenState extends State<FilterScreen> {
                   SizedBox(
                     height: 400,
                     child: FlutterMap(
-                      options: MapOptions(
-                        center: selectedLatLng,
-                        zoom: 14.0,
-                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.example.parkit',
-                        ),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: selectedLatLng,
-                              width: 40,
-                              height: 40,
-                              child:
-                                  const Icon(Icons.location_pin, color: Colors.red, size: 40),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+  mapController: _mapController,
+  options: MapOptions(
+    center: selectedLatLng,
+    zoom: 14.0,
+    onTap: (tapPosition, latlng) => _onMapTap(latlng),
+  ),
+  children: [
+    TileLayer(
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      userAgentPackageName: 'com.example.parkit',
+    ),
+    MarkerLayer(
+      markers: [
+        Marker(
+          point: selectedLatLng,
+          width: 40,
+          height: 40,
+          child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
+        ),
+      ],
+    ),
+  ],
+),
+
                   ),
                   const SizedBox(height: 10),
                   Text(

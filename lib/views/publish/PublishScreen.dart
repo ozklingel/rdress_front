@@ -13,7 +13,6 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
-import 'package:parkit_front/services/userService.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -228,7 +227,12 @@ final MapController _mapController = MapController();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('פרסום חניה')),
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('פרסום חניה')),
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Form(

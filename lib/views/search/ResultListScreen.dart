@@ -1,12 +1,7 @@
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
-import 'package:parkit_front/services/owner_service.dart';
 import 'package:parkit_front/views/search/ParkingPlaceDetailScreen.dart';
-import 'package:parkit_front/views/chat/chat_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ResultListScreen extends StatelessWidget {
   final List<ParkingPlace> results;
@@ -16,7 +11,12 @@ class ResultListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Available Parking Places')),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            }
+          ),title: const Text('חניות פנויות באזור  ')),
       body:
           results.isEmpty
               ? const Center(child: Text('No results found.'))

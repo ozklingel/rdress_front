@@ -11,7 +11,12 @@ class ChatListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your Chats')),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text("הצ'אטים שלי")),
       body: StreamBuilder<QuerySnapshot>(
         stream:
             FirebaseFirestore.instance

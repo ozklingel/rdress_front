@@ -26,20 +26,24 @@ class _SignUpPageState extends State<SignUpPage> {
       _isLoading = true;
     });
 
-    final url = Uri.parse('${AppConfig.baseUrl}/users/');
+    final url = Uri.parse('${AppConfig.baseUrl}/auth/signup/');
     final body = jsonEncode({
       'username': _usernameController.text.trim(),
       'email': _emailController.text.trim(),
       'password': _passwordController.text,
       'phone_number': int.tryParse(_phoneController.text) ?? 0,
     });
-  
 
     try {
       final response = await http.post(
-        url,
+        Uri.parse('${AppConfig.baseUrl}/auth/signup'),
         headers: {'Content-Type': 'application/json'},
-        body: body,
+        body: json.encode({
+          'username': _usernameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'password': _passwordController.text,
+          'phone_number': int.tryParse(_phoneController.text) ?? 0,
+        }),
       );
 
       if (response.statusCode == 201) {
@@ -79,7 +83,12 @@ class _SignUpPageState extends State<SignUpPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign Up')),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('הרשמה ')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(

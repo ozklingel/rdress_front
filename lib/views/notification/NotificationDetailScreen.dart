@@ -84,7 +84,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       _isLoading = true;
       _message = null;
     });
-
+    print(widget.parkingPlaceId);
     final url = Uri.parse('${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}/catch');
     try {
       final body = <String, dynamic>{};
@@ -141,7 +141,12 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('פרטי החניה')),
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('פרטי החניה')),
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: _isFetchingDetails

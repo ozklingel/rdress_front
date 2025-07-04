@@ -1,13 +1,9 @@
-import 'dart:convert';
 
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
-import 'package:parkit_front/views/search/ParkingPlaceDetailScreen.dart';
 import 'package:parkit_front/views/chat/chat_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:flutter_map/flutter_map.dart';
@@ -68,7 +64,12 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
     final userId = CacheHelper.getUserId();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Parking Place Details')),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('פרטי חניה  ')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(

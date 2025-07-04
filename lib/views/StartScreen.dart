@@ -9,7 +9,6 @@ import 'package:parkit_front/services/userService.dart' as UserService;
 import 'package:parkit_front/views/common/MyParkingPlacesScreen.dart';
 import 'package:parkit_front/views/grouping/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:parkit_front/services/userService.dart';
 import 'search/FilterScreen.dart';
 import 'publish/PublishScreen.dart';
@@ -91,7 +90,12 @@ class _StartScreenState extends ConsumerState<StartScreen> {
         ),
 
         backgroundColor: Colors.grey[100],
-        appBar: AppBar(title: const Text('Parkit'), centerTitle: true),
+        appBar: AppBar(title: const Text('פארקאיט'),        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ), centerTitle: true),
         body: Center(
           child: FutureBuilder(
             future: _userFuture,

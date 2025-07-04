@@ -130,7 +130,12 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('הוספת משתמש לקבוצה')),
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('הוספת משתמש לקבוצה')),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(

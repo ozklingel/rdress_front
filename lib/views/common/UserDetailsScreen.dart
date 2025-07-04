@@ -88,7 +88,12 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(title: const Text('פרטי המשתמש')),
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('פרטי המשתמש')),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _error != null

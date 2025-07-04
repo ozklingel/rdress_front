@@ -5,7 +5,6 @@ import 'package:parkit_front/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/StartScreen.dart';
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/user.dart';
 import '../../services/userService.dart'; // Make sure this is where userProvider is defined
 
@@ -86,7 +85,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Sign In')),
+      appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('כניסה ')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
