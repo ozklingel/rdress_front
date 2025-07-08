@@ -2,33 +2,26 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/views/common/ParkingPlaceDetailsScreen.dart';
 
 class MyParkingPlacesScreen extends StatelessWidget {
   final String ownerId;
 
   const MyParkingPlacesScreen({super.key, required this.ownerId});
 
-  Future<List<Map<String, dynamic>>> fetchParkingPlaces() async {
-    final url = Uri.parse('${AppConfig.baseUrl}/parking_place/by_user/$ownerId');
-    final response = await http.get(url);
-
-    if (response.statusCode == 200) {
-      final List data = json.decode(response.body);
-      return data.cast<Map<String, dynamic>>();
-    } else {
-      throw Exception('Failed to load parking places');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(        leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),title: const Text('החניות שלי')),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        title: const Text('החניות שלי'),
+      ),
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: fetchParkingPlaces(),
         builder: (context, snapshot) {
@@ -54,11 +47,33 @@ class MyParkingPlacesScreen extends StatelessWidget {
                       ? Icons.electrical_services
                       : Icons.electric_bolt_outlined,
                 ),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ParkingPlaceDetailsScreen(place: place),
+                    ),
+                  );
+                },
               );
             },
           );
         },
       ),
     );
+  }
+  
+  Future<List<Map<String, dynamic>>> fetchParkingPlaces() async {
+    final url = Uri.parse(
+      '${AppConfig.baseUrl}/parking_place/by_user/$ownerId',
+    );
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List data = json.decode(response.body);
+      return data.cast<Map<String, dynamic>>();
+    } else {
+      throw Exception('Failed to load parking places');
+    }
   }
 }

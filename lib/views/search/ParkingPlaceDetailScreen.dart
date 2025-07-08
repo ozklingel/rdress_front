@@ -1,6 +1,5 @@
-
 import 'package:flutter/material.dart';
-import 'package:parkit_front/CacheHelper.dart';
+import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/models/ParkingPlace.dart';
 import 'package:parkit_front/services/owner_service.dart';
 import 'package:parkit_front/views/chat/chat_screen.dart';
@@ -14,47 +13,6 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
 
   const ParkingPlaceDetailScreen({super.key, required this.parkingPlace});
 
-  Future<void> _contactOwnerViaWhatsApp(BuildContext context) async {
-    final phone = await OwnerService.fetchPhoneNumber(parkingPlace.owner);
-
-    if (phone == null) {
-      _showError(context, 'Failed to get phone number');
-      return;
-    }
-
-    final Uri whatsappUrl = Uri.parse('https://wa.me/$phone');
-    print(whatsappUrl);
-    try {
-      await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      _showError(context, 'Could not launch WhatsApp');
-    }
-  }
-
-  Future<void> _sendNotificationToOwner(
-    BuildContext context,
-    userId,
-    parkingPlaceId,
-  ) async {
-    final success = await OwnerService.sendNotificationToOwner(
-      parkingPlace.owner,
-      userId,
-      parkingPlaceId,
-    );
-
-    if (success) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('הנוטיפיקציה נשלחה בהצלחה')));
-    } else {
-      _showError(context, 'שליחת הנוטיפיקציה נכשלה');
-    }
-  }
-
-  void _showError(BuildContext context, String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final LatLng position = LatLng(
@@ -64,12 +22,15 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
     final userId = CacheHelper.getUserId();
 
     return Scaffold(
-      appBar: AppBar(        leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),title: const Text('פרטי חניה  ')),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        title: const Text('פרטי חניה  '),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -170,5 +131,46 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _contactOwnerViaWhatsApp(BuildContext context) async {
+    final phone = await OwnerService.fetchPhoneNumber(parkingPlace.owner);
+
+    if (phone == null) {
+      _showError(context, 'Failed to get phone number');
+      return;
+    }
+
+    final Uri whatsappUrl = Uri.parse('https://wa.me/$phone');
+    print(whatsappUrl);
+    try {
+      await launchUrl(whatsappUrl, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      _showError(context, 'Could not launch WhatsApp');
+    }
+  }
+
+  Future<void> _sendNotificationToOwner(
+    BuildContext context,
+    userId,
+    parkingPlaceId,
+  ) async {
+    final success = await OwnerService.sendNotificationToOwner(
+      parkingPlace.owner,
+      userId,
+      parkingPlaceId,
+    );
+
+    if (success) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('הנוטיפיקציה נשלחה בהצלחה')));
+    } else {
+      _showError(context, 'שליחת הנוטיפיקציה נכשלה');
+    }
+  }
+
+  void _showError(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 }

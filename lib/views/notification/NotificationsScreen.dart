@@ -16,14 +16,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
   late Future<List<NotificationItem>> _futureNotifications;
 
   @override
-  void initState() {
-    super.initState();
-    _futureNotifications = NotificationService.fetchNotifications(
-      widget.ownerId,
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(        leading: IconButton(
@@ -82,4 +74,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
       ),
     );
   }
+  
+  @override
+  void initState() {
+    super.initState();
+    _futureNotifications = NotificationService.fetchNotifications(
+      widget.ownerId,
+    );
+  }
+
 }

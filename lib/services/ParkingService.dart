@@ -24,11 +24,13 @@ class ParkingService {
     required double longitude,
     required DateTime startTime,
     required DateTime endTime,
+    required String userId,
   }) async {
     final url = Uri.parse(
       '${AppConfig.baseUrl}/parking_place/searchByCoordinatot'
       '?latitude=$latitude'
       '&longitude=$longitude'
+      '&user_id=$userId'
       '&start_time=${startTime.toIso8601String()}'
       '&end_time=${endTime.toIso8601String()}',
     );

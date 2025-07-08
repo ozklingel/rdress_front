@@ -6,13 +6,6 @@ class GroupManagementScreen extends StatelessWidget {
 
   const GroupManagementScreen({super.key, required this.onCreateGroup});
 
-  void _navigateToAddUserToGroup(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AddUserToGroupPage()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -49,4 +42,12 @@ class GroupManagementScreen extends StatelessWidget {
       ),
     );
   }
+  
+  void _navigateToAddUserToGroup(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddUserToGroupPage()),
+    );
+  }
+
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:parkit_front/services/owner_service.dart';
 
 class ChatScreen extends StatefulWidget {
   final String ownerId;
@@ -14,73 +15,32 @@ class ChatScreen extends StatefulWidget {
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
-
 class _ChatScreenState extends State<ChatScreen> {
   late final String chatId;
   final TextEditingController messageController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    chatId =
-        widget.currentUserId.compareTo(widget.ownerId) < 0
-            ? '${widget.currentUserId}-${widget.ownerId}'
-            : '${widget.ownerId}-${widget.currentUserId}';
-  }
-
-  @override
-  void dispose() {
-    messageController.dispose();
-    super.dispose();
-  }
-
-void sendMessage() {
-  final text = messageController.text.trim();
-  if (text.isEmpty) return;
-
-  final chatRef =
-      FirebaseFirestore.instance.collection('chats').doc(chatId);
-
-  final messageData = {
-    'sender': widget.currentUserId,
-    'text': text,
-    'timestamp': FieldValue.serverTimestamp(),
-  };
-
-  // Save the message
-  chatRef.collection('messages').add(messageData);
-
-  // Save or update the chat metadata (used by ChatListScreen)
-  chatRef.set({
-    'participants': [widget.currentUserId, widget.ownerId],
-    'lastMessage': text,
-    'lastUpdated': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-
-  messageController.clear();
-}
+  String? ownerUsername;
 
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(        leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),title: const Text("צ'אט")),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(ownerUsername != null ? 'צ\'אט עם $ownerUsername' : "צ'אט"),
+      ),
       body: Column(
         children: [
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
-              stream:
-                  FirebaseFirestore.instance
-                      .collection('chats')
-                      .doc(chatId)
-                      .collection('messages')
-                      .orderBy('timestamp')
-                      .snapshots(),
+              stream: FirebaseFirestore.instance
+                  .collection('chats')
+                  .doc(chatId)
+                  .collection('messages')
+                  .orderBy('timestamp')
+                  .snapshots(),
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
@@ -94,7 +54,7 @@ void sendMessage() {
                     final data = docs[docs.length - 1 - index];
                     final isMe = data['sender'] == widget.currentUserId;
                     return ListTile(
-                      title: Text(isMe ? 'You' : 'Owner'),
+                      title: Text(isMe ? 'אתה' : (ownerUsername ?? '')),
                       subtitle: Text(data['text']),
                       tileColor: isMe ? Colors.blue[100] : Colors.grey[300],
                     );
@@ -111,7 +71,7 @@ void sendMessage() {
                   child: TextField(
                     controller: messageController,
                     decoration: const InputDecoration(
-                      hintText: 'Enter message',
+                      hintText: 'הזן הודעה',
                     ),
                   ),
                 ),
@@ -125,5 +85,54 @@ void sendMessage() {
         ],
       ),
     );
+  }
+  
+  @override
+  void initState() {
+    super.initState();
+    chatId = widget.currentUserId.compareTo(widget.ownerId) < 0
+        ? '${widget.currentUserId}-${widget.ownerId}'
+        : '${widget.ownerId}-${widget.currentUserId}';
+
+    _loadOwnerName();
+  }
+
+  Future<void> _loadOwnerName() async {
+    final name = await OwnerService.fetchOwnerName(widget.ownerId);
+    setState(() {
+      ownerUsername = name ?? "Owner";
+    });
+  }
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    super.dispose();
+  }
+
+  void sendMessage() {
+    final text = messageController.text.trim();
+    if (text.isEmpty) return;
+
+    final chatRef =
+        FirebaseFirestore.instance.collection('chats').doc(chatId);
+
+    final messageData = {
+      'sender': widget.currentUserId,
+      'text': text,
+      'timestamp': FieldValue.serverTimestamp(),
+    };
+
+    // Save the message
+    chatRef.collection('messages').add(messageData);
+
+    // Save or update the chat metadata
+    chatRef.set({
+      'participants': [widget.currentUserId, widget.ownerId],
+      'lastMessage': text,
+      'lastUpdated': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    messageController.clear();
   }
 }

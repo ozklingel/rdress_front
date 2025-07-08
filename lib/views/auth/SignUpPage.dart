@@ -19,66 +19,6 @@ class _SignUpPageState extends State<SignUpPage> {
 
   bool _isLoading = false;
 
-  Future<void> _signUp() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    final url = Uri.parse('${AppConfig.baseUrl}/auth/signup/');
-    final body = jsonEncode({
-      'username': _usernameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'password': _passwordController.text,
-      'phone_number': int.tryParse(_phoneController.text) ?? 0,
-    });
-
-    try {
-      final response = await http.post(
-        Uri.parse('${AppConfig.baseUrl}/auth/signup'),
-        headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'username': _usernameController.text.trim(),
-          'email': _emailController.text.trim(),
-          'password': _passwordController.text,
-          'phone_number': int.tryParse(_phoneController.text) ?? 0,
-        }),
-      );
-
-      if (response.statusCode == 201) {
-        // Success: maybe navigate or show success dialog
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Sign up successful!')));
-        Navigator.pop(context); // Go back to login or previous screen
-      } else {
-        final error = jsonDecode(response.body)['error'] ?? 'Sign up failed';
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error)));
-      }
-    } catch (e) {
-      print('Response body: $e');
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _usernameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _phoneController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -138,5 +78,66 @@ class _SignUpPageState extends State<SignUpPage> {
         ),
       ),
     );
+  }
+  
+  Future<void> _signUp() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    final url = Uri.parse('${AppConfig.baseUrl}/auth/signup/');
+    final body = jsonEncode({
+      'username': _usernameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text,
+      'phone_number': int.tryParse(_phoneController.text) ?? 0,
+    });
+
+    try {
+      final response = await http.post(
+        Uri.parse('${AppConfig.baseUrl}/auth/signup'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'username': _usernameController.text.trim(),
+          'email': _emailController.text.trim(),
+          'password': _passwordController.text,
+          'phone_number': int.tryParse(_phoneController.text) ?? 0,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        // Success: maybe navigate or show success dialog
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Sign up successful!')));
+        Navigator.pop(context); // Go back to login or previous screen
+      } else {
+        final error = jsonDecode(response.body)['error'] ?? 'Sign up failed';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error)));
+      }
+    } catch (e) {
+      print('Response body: $e');
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _phoneController.dispose();
+    super.dispose();
   }
 }

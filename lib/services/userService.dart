@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:parkit_front/CacheHelper.dart';
+import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 

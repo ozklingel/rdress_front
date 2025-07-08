@@ -21,6 +21,94 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   String? _catcherUsername;
   bool _isFetchingDetails = true;
 
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(        leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              Navigator.pop(context);
+            },
+          ),title: const Text('פרטי החניה')),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: _isFetchingDetails
+              ? const Center(child: CircularProgressIndicator())
+              : SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_parkingData != null) ...[
+                        _buildParkingDetailRow('כתובת',
+                            Text(_parkingData!['address'] ?? 'לא זמין')),
+                        if (_parkingData!['caught_by'] != null)
+                          _buildParkingDetailRow(
+                            'מבקש',
+                            GestureDetector(
+                              onTap: () => _navigateToUserDetails(_parkingData!['caught_by']),
+                              child: Text(
+                                _catcherUsername ?? 'משתמש',
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ),
+                        _buildParkingDetailRow('קו רוחב',
+                            Text(_parkingData!['latitude']?.toString() ?? 'לא זמין')),
+                        _buildParkingDetailRow('קו אורך',
+                            Text(_parkingData!['longitude']?.toString() ?? 'לא זמין')),
+                        _buildParkingDetailRow('מזהה בעלים',
+                            Text(_parkingData!['owner_id'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('שעת התחלה',
+                            Text(_parkingData!['start_time'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('שעת סיום',
+                            Text(_parkingData!['end_time'] ?? 'לא זמין')),
+                        _buildParkingDetailRow('חיבור לחשמל',
+                            Text(_parkingData!['is_connected_to_electricity'].toString())),
+                        if (_parkingData!['description'] != null)
+                          _buildParkingDetailRow('תיאור',
+                              Text(_parkingData!['description'])),
+                        const SizedBox(height: 24),
+                      ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading ? null : _approveCatch,
+                          child: _isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('אישור תפיסת חניה'),
+                        ),
+                      ),
+                      if (_message != null) ...[
+                        const SizedBox(height: 20),
+                        Text(
+                          _message!,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _message!.startsWith('✅') ? Colors.green : Colors.red,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+  
   @override
   void initState() {
     super.initState();
@@ -132,93 +220,6 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => UserDetailsScreen(userId: userId),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(        leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),title: const Text('פרטי החניה')),
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: _isFetchingDetails
-              ? const Center(child: CircularProgressIndicator())
-              : SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_parkingData != null) ...[
-                        _buildParkingDetailRow('כתובת',
-                            Text(_parkingData!['address'] ?? 'לא זמין')),
-                        if (_parkingData!['caught_by'] != null)
-                          _buildParkingDetailRow(
-                            'מבקש',
-                            GestureDetector(
-                              onTap: () => _navigateToUserDetails(_parkingData!['caught_by']),
-                              child: Text(
-                                _catcherUsername ?? 'משתמש',
-                                style: TextStyle(
-                                  color: Colors.blue,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                        _buildParkingDetailRow('קו רוחב',
-                            Text(_parkingData!['latitude']?.toString() ?? 'לא זמין')),
-                        _buildParkingDetailRow('קו אורך',
-                            Text(_parkingData!['longitude']?.toString() ?? 'לא זמין')),
-                        _buildParkingDetailRow('מזהה בעלים',
-                            Text(_parkingData!['owner_id'] ?? 'לא זמין')),
-                        _buildParkingDetailRow('שעת התחלה',
-                            Text(_parkingData!['start_time'] ?? 'לא זמין')),
-                        _buildParkingDetailRow('שעת סיום',
-                            Text(_parkingData!['end_time'] ?? 'לא זמין')),
-                        _buildParkingDetailRow('חיבור לחשמל',
-                            Text(_parkingData!['is_connected_to_electricity'].toString())),
-                        if (_parkingData!['description'] != null)
-                          _buildParkingDetailRow('תיאור',
-                              Text(_parkingData!['description'])),
-                        const SizedBox(height: 24),
-                      ],
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _approveCatch,
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('אישור תפיסת חניה'),
-                        ),
-                      ),
-                      if (_message != null) ...[
-                        const SizedBox(height: 20),
-                        Text(
-                          _message!,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: _message!.startsWith('✅') ? Colors.green : Colors.red,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-        ),
       ),
     );
   }
