@@ -14,7 +14,7 @@ import 'views/notification/NotificationDetailScreen.dart'; // <-- Add this impor
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: ".env");
+  //await dotenv.load(fileName: ".env");
   await Hive.initFlutter();
   await Hive.openBox('cache');
 
