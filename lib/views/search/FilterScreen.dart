@@ -32,7 +32,7 @@ class _PublishScreenState extends State<FilterScreen> {
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
   List<dynamic> _placePredictions = [];
-  static String googlePlacesApiKey = dotenv.env['GOOGLE_PLACES_API_KEY']!;
+  static String googlePlacesApiKey = "AIzaSyDmRKECEvgCu3vpwgMKYI-f87ZaOhQWLxA";//dotenv.env['GOOGLE_PLACES_API_KEY']!;
   Timer? _debounce;
   late String _userId = "";
   bool _isLoading = false;

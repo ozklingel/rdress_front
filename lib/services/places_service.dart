@@ -4,7 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:latlong2/latlong.dart'; // use this instead of google_maps_flutter LatLng
 
 class PlacesService {
-  final String _apiKey = dotenv.env['GOOGLE_PLACES_API_KEY'] ?? '';
+  final String _apiKey = "AIzaSyDmRKECEvgCu3vpwgMKYI-f87ZaOhQWLxA";//dotenv.env['GOOGLE_PLACES_API_KEY'] ?? '';
 
   Future<List<String>> getAutocomplete(String input) async {
     final url = Uri.parse(
