@@ -35,8 +35,7 @@ class _PublishScreenState extends State<FilterScreen> {
   Timer? _debounce;
   late String _userId = "";
   bool _isLoading = false;
-final MapController _mapController = MapController();
-
+  final MapController _mapController = MapController();
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +48,15 @@ final MapController _mapController = MapController();
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(        leading: IconButton(
+        appBar: AppBar(
+          leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
               Navigator.pop(context);
             },
-          ),title: const Text('חיפוש חניה')),
+          ),
+          title: const Text('חיפוש חניה'),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Form(
@@ -73,8 +75,11 @@ final MapController _mapController = MapController();
                         labelText: 'כתובת',
                         suffixIcon: Icon(Icons.search),
                       ),
-                      validator: (value) =>
-                          value == null || value.isEmpty ? 'אנא הזן כתובת' : null,
+                      validator:
+                          (value) =>
+                              value == null || value.isEmpty
+                                  ? 'אנא הזן כתובת'
+                                  : null,
                       onChanged: _onAddressChanged,
                     ),
                   ),
@@ -85,8 +90,12 @@ final MapController _mapController = MapController();
                         child: ElevatedButton.icon(
                           icon: const Icon(Icons.access_time),
                           onPressed: () async {
-                            final picked = await _pickDateTime(context, _startTime);
-                            if (picked != null) setState(() => _startTime = picked);
+                            final picked = await _pickDateTime(
+                              context,
+                              _startTime,
+                            );
+                            if (picked != null)
+                              setState(() => _startTime = picked);
                           },
                           label: Text(
                             _startTime != null
@@ -100,8 +109,12 @@ final MapController _mapController = MapController();
                         child: ElevatedButton.icon(
                           icon: const Icon(Icons.access_time_filled),
                           onPressed: () async {
-                            final picked = await _pickDateTime(context, _endTime);
-                            if (picked != null) setState(() => _endTime = picked);
+                            final picked = await _pickDateTime(
+                              context,
+                              _endTime,
+                            );
+                            if (picked != null)
+                              setState(() => _endTime = picked);
                           },
                           label: Text(
                             _endTime != null
@@ -116,7 +129,9 @@ final MapController _mapController = MapController();
                   SwitchListTile(
                     title: const Text('מחובר לחשמל'),
                     value: _isConnectedToElectricity,
-                    onChanged: (val) => setState(() => _isConnectedToElectricity = val),
+                    onChanged:
+                        (val) =>
+                            setState(() => _isConnectedToElectricity = val),
                   ),
                   const SizedBox(height: 16),
                   const Text('לחץ על המפה כדי לבחור מיקום:'),
@@ -124,30 +139,34 @@ final MapController _mapController = MapController();
                   SizedBox(
                     height: 400,
                     child: FlutterMap(
-  mapController: _mapController,
-  options: MapOptions(
-    center: selectedLatLng,
-    zoom: 14.0,
-    onTap: (tapPosition, latlng) => _onMapTap(latlng),
-  ),
-  children: [
-    TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'com.example.parkit',
-    ),
-    MarkerLayer(
-      markers: [
-        Marker(
-          point: selectedLatLng,
-          width: 40,
-          height: 40,
-          child: const Icon(Icons.location_pin, color: Colors.red, size: 40),
-        ),
-      ],
-    ),
-  ],
-),
-
+                      mapController: _mapController,
+                      options: MapOptions(
+                        center: selectedLatLng,
+                        zoom: 14.0,
+                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.example.parkit',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: selectedLatLng,
+                              width: 40,
+                              height: 40,
+                              child: const Icon(
+                                Icons.location_pin,
+                                color: Colors.red,
+                                size: 40,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -156,58 +175,66 @@ final MapController _mapController = MapController();
                   const SizedBox(height: 20),
                   Center(
                     child: ElevatedButton.icon(
-                      icon: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send),
+                      icon:
+                          _isLoading
+                              ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : const Icon(Icons.send),
                       label: Text(_isLoading ? '' : 'שלח'),
-                      onPressed: _isLoading
-                          ? null
-                          : () async {
-                              if (!_formKey.currentState!.validate() ||
-                                  _latitude == null ||
-                                  _longitude == null ||
-                                  _startTime == null ||
-                                  _endTime == null) {
-                                return;
-                              }
+                      onPressed:
+                          _isLoading
+                              ? null
+                              : () async {
+                                if (!_formKey.currentState!.validate() ||
+                                    _latitude == null ||
+                                    _longitude == null ||
+                                    _startTime == null ||
+                                    _endTime == null) {
+                                  return;
+                                }
 
-                              setState(() => _isLoading = true);
+                                setState(() => _isLoading = true);
 
-                              try {
-                                final parkingService = ParkingService();
+                                try {
+                                  final parkingService = ParkingService();
 
-                                final results = await parkingService
-                                    .fetchParkingPlacesByLocation(
-                                      latitude: _latitude!,
-                                      longitude: _longitude!,
-                                      startTime: _startTime!,
-                                      endTime: _endTime!,
-                                      userId:_userId
-                                    );
+                                  final results = await parkingService
+                                      .fetchParkingPlacesByLocation(
+                                        latitude: _latitude!,
+                                        longitude: _longitude!,
+                                        startTime: _startTime!,
+                                        endTime: _endTime!,
+                                        userId: _userId,
+                                      );
 
-                                if (!mounted) return;
+                                  if (!mounted) return;
 
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ResultListScreen(results: results),
-                                  ),
-                                );
-                              } catch (e) {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('שגיאה: ${e.toString()}'),
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder:
+                                          (_) => ResultListScreen(
+                                            results: results,
+                                          ),
                                     ),
                                   );
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('שגיאה: ${e.toString()}'),
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted)
+                                    setState(() => _isLoading = false);
                                 }
-                              } finally {
-                                if (mounted) setState(() => _isLoading = false);
-                              }
-                            },
+                              },
                     ),
                   ),
                 ],
@@ -226,7 +253,7 @@ final MapController _mapController = MapController();
     _removeOverlay();
     super.dispose();
   }
-  
+
   @override
   void initState() {
     super.initState();
@@ -283,47 +310,48 @@ final MapController _mapController = MapController();
 
     _updateOverlay();
   }
-Future<void> _selectPlace(String placeId, String description) async {
-  _removeOverlay();
 
-  final String url =
-      '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
+  Future<void> _selectPlace(String placeId, String description) async {
+    _removeOverlay();
 
-  try {
-    final response = await http.get(Uri.parse(url));
-    final json = jsonDecode(response.body);
+    final String url =
+        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
 
-    if (json['status'] == 'OK') {
-      final location = json['result']['geometry']['location'];
-      final lat = location['lat'];
-      final lng = location['lng'];
+    try {
+      final response = await http.get(Uri.parse(url));
+      final json = jsonDecode(response.body);
 
-      setState(() {
-        _addressController.text = description;
-        _latitude = lat;
-        _longitude = lng;
-        _placePredictions = [];
-      });
+      if (json['status'] == 'OK') {
+        final location = json['result']['geometry']['location'];
+        final lat = location['lat'];
+        final lng = location['lng'];
 
-      _mapController.move(LatLng(lat, lng), 14.0); // 👈 Move the map
+        setState(() {
+          _addressController.text = description;
+          _latitude = lat;
+          _longitude = lng;
+          _placePredictions = [];
+        });
+
+        _mapController.move(LatLng(lat, lng), 14.0); // 👈 Move the map
+      }
+    } catch (e) {
+      showDialog(
+        context: context,
+        builder:
+            (context) => AlertDialog(
+              title: const Text('שגיאה'),
+              content: Text('אירעה שגיאה:\n$e'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('אישור'),
+                ),
+              ],
+            ),
+      );
     }
-  } catch (e) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('שגיאה'),
-        content: Text('אירעה שגיאה:\n$e'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('אישור'),
-          ),
-        ],
-      ),
-    );
   }
-}
-
 
   void _onAddressChanged(String input) {
     if (_debounce?.isActive ?? false) _debounce?.cancel();
@@ -377,37 +405,38 @@ Future<void> _selectPlace(String placeId, String description) async {
     var offset = renderBox.localToGlobal(Offset.zero);
 
     return OverlayEntry(
-      builder: (context) => Positioned(
-        width: size.width,
-        left: offset.dx,
-        top: offset.dy + size.height + 5.0,
-        child: CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          offset: Offset(0.0, size.height + 5),
-          child: Material(
-            elevation: 4.0,
-            child: ListView.builder(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              itemCount: _placePredictions.length,
-              itemBuilder: (context, index) {
-                final prediction = _placePredictions[index];
-                return ListTile(
-                  title: Text(prediction['description']),
-                  onTap: () {
-                    _selectPlace(
-                      prediction['place_id'],
-                      prediction['description'],
+      builder:
+          (context) => Positioned(
+            width: size.width,
+            left: offset.dx,
+            top: offset.dy + size.height + 5.0,
+            child: CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              offset: Offset(0.0, size.height + 5),
+              child: Material(
+                elevation: 4.0,
+                child: ListView.builder(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: _placePredictions.length,
+                  itemBuilder: (context, index) {
+                    final prediction = _placePredictions[index];
+                    return ListTile(
+                      title: Text(prediction['description']),
+                      onTap: () {
+                        _selectPlace(
+                          prediction['place_id'],
+                          prediction['description'],
+                        );
+                        _addressFocusNode.unfocus();
+                      },
                     );
-                    _addressFocusNode.unfocus();
                   },
-                );
-              },
+                ),
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 }

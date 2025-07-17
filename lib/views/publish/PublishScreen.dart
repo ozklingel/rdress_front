@@ -46,10 +46,10 @@ class _PublishScreenState extends State<PublishScreen> {
   XFile? _selectedImageFile;
   final MapController _mapController = MapController();
 
-
   @override
   Widget build(BuildContext context) {
     final _userId = CacheHelper.getUserId();
+    final selectedLatLng = LatLng(_latitude!, _longitude!);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -165,28 +165,27 @@ class _PublishScreenState extends State<PublishScreen> {
                     height: MediaQuery.of(context).size.height * 0.5,
                     child: FlutterMap(
                       mapController: _mapController,
-
                       options: MapOptions(
-                        center: LatLng(_latitude!, _longitude!),
-                        zoom: 14,
-                        onTap: (tapPos, latlng) => _onMapTap(latlng),
+                        center: selectedLatLng,
+                        zoom: 14.0,
+                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
                       ),
                       children: [
                         TileLayer(
                           urlTemplate:
-                              'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          subdomains: ['a', 'b', 'c'],
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.example.parkit',
                         ),
                         MarkerLayer(
                           markers: [
                             Marker(
-                              point: LatLng(_latitude!, _longitude!),
+                              point: selectedLatLng,
                               width: 40,
                               height: 40,
                               child: const Icon(
                                 Icons.location_pin,
-                                size: 40,
                                 color: Colors.red,
+                                size: 40,
                               ),
                             ),
                           ],
@@ -270,7 +269,7 @@ class _PublishScreenState extends State<PublishScreen> {
       ),
     );
   }
-  
+
   Future<void> pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
