@@ -22,8 +22,9 @@ class FilterScreen extends StatefulWidget {
 class _PublishScreenState extends State<FilterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _addressController = TextEditingController();
-  double? _latitude = 37.7749;
-  double? _longitude = -122.4194;
+  double? _latitude = 32.0853;
+  double? _longitude = 34.7818;
+
   bool _isConnectedToElectricity = false;
   DateTime? _startTime;
   DateTime? _endTime;
@@ -57,190 +58,227 @@ class _PublishScreenState extends State<FilterScreen> {
           ),
           title: const Text('חיפוש חניה'),
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CompositedTransformTarget(
-                    link: _layerLink,
-                    child: TextFormField(
-                      key: _addressKey,
-                      focusNode: _addressFocusNode,
-                      controller: _addressController,
-                      decoration: const InputDecoration(
-                        labelText: 'כתובת',
-                        suffixIcon: Icon(Icons.search),
+        body: Stack(
+          children: [
+            // Full screen map
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                center: LatLng(_latitude!, _longitude!),
+                zoom: 14.0,
+                onTap: (tapPosition, latlng) => _onMapTap(latlng),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.parkit',
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: LatLng(_latitude!, _longitude!),
+                      width: 40,
+                      height: 40,
+                      child: const Icon(
+                        Icons.location_pin,
+                        color: Colors.red,
+                        size: 40,
                       ),
-                      validator:
-                          (value) =>
-                              value == null || value.isEmpty
-                                  ? 'אנא הזן כתובת'
-                                  : null,
-                      onChanged: _onAddressChanged,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.access_time),
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _startTime,
-                            );
-                            if (picked != null)
-                              setState(() => _startTime = picked);
-                          },
-                          label: Text(
-                            _startTime != null
-                                ? 'התחלה: ${_startTime!.toLocal()}'
-                                : 'בחר זמן התחלה',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.access_time_filled),
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _endTime,
-                            );
-                            if (picked != null)
-                              setState(() => _endTime = picked);
-                          },
-                          label: Text(
-                            _endTime != null
-                                ? 'סיום: ${_endTime!.toLocal()}'
-                                : 'בחר זמן סיום',
-                          ),
-                        ),
-                      ),
+                  ],
+                ),
+              ],
+            ),
+
+            // Draggable bottom sheet with the form
+            DraggableScrollableSheet(
+              initialChildSize: 0.4,
+              minChildSize: 0.2,
+              maxChildSize: 0.85,
+              builder: (context, scrollController) {
+                return Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black26, blurRadius: 10),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    title: const Text('מחובר לחשמל'),
-                    value: _isConnectedToElectricity,
-                    onChanged:
-                        (val) =>
-                            setState(() => _isConnectedToElectricity = val),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                  const SizedBox(height: 16),
-                  const Text('לחץ על המפה כדי לבחור מיקום:'),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 400,
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        center: selectedLatLng,
-                        zoom: 14.0,
-                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.example.parkit',
+                  child: ListView(
+                    controller: scrollController,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.grey[400],
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: selectedLatLng,
-                              width: 40,
-                              height: 40,
-                              child: const Icon(
-                                Icons.location_pin,
-                                color: Colors.red,
-                                size: 40,
+                      ),
+                      Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CompositedTransformTarget(
+                              link: _layerLink,
+                              child: TextFormField(
+                                key: _addressKey,
+                                focusNode: _addressFocusNode,
+                                controller: _addressController,
+                                decoration: const InputDecoration(
+                                  labelText: 'כתובת',
+                                  suffixIcon: Icon(Icons.search),
+                                ),
+                                validator:
+                                    (value) =>
+                                        value == null || value.isEmpty
+                                            ? 'אנא הזן כתובת'
+                                            : null,
+                                onChanged: _onAddressChanged,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    icon: const Icon(Icons.access_time),
+                                    onPressed: () async {
+                                      final picked = await _pickDateTime(
+                                        context,
+                                        _startTime,
+                                      );
+                                      if (picked != null)
+                                        setState(() => _startTime = picked);
+                                    },
+                                    label: Text(
+                                      _startTime != null
+                                          ? 'התחלה: ${_startTime!.toLocal()}'
+                                          : 'בחר זמן התחלה',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: ElevatedButton.icon(
+                                    icon: const Icon(Icons.access_time_filled),
+                                    onPressed: () async {
+                                      final picked = await _pickDateTime(
+                                        context,
+                                        _endTime,
+                                      );
+                                      if (picked != null)
+                                        setState(() => _endTime = picked);
+                                    },
+                                    label: Text(
+                                      _endTime != null
+                                          ? 'סיום: ${_endTime!.toLocal()}'
+                                          : 'בחר זמן סיום',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            SwitchListTile(
+                              title: const Text('מחובר לחשמל'),
+                              value: _isConnectedToElectricity,
+                              onChanged:
+                                  (val) => setState(
+                                    () => _isConnectedToElectricity = val,
+                                  ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                            ),
+                            const SizedBox(height: 20),
+                            Center(
+                              child: ElevatedButton.icon(
+                                icon:
+                                    _isLoading
+                                        ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                        : const Icon(Icons.send),
+                                label: Text(_isLoading ? '' : 'שלח'),
+                                onPressed:
+                                    _isLoading
+                                        ? null
+                                        : () async {
+                                          if (!_formKey.currentState!
+                                                  .validate() ||
+                                              _latitude == null ||
+                                              _longitude == null ||
+                                              _startTime == null ||
+                                              _endTime == null) {
+                                            return;
+                                          }
+                                          setState(() => _isLoading = true);
+                                          try {
+                                            final parkingService =
+                                                ParkingService();
+                                            final results = await parkingService
+                                                .fetchParkingPlacesByLocation(
+                                                  latitude: _latitude!,
+                                                  longitude: _longitude!,
+                                                  startTime: _startTime!,
+                                                  endTime: _endTime!,
+                                                  userId: _userId,
+                                                );
+                                            if (!mounted) return;
+                                            Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder:
+                                                    (_) => ResultListScreen(
+                                                      results: results,
+                                                    ),
+                                              ),
+                                            );
+                                          } catch (e) {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'שגיאה: ${e.toString()}',
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          } finally {
+                                            if (mounted)
+                                              setState(
+                                                () => _isLoading = false,
+                                              );
+                                          }
+                                        },
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                  ),
-                  const SizedBox(height: 20),
-                  Center(
-                    child: ElevatedButton.icon(
-                      icon:
-                          _isLoading
-                              ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                              : const Icon(Icons.send),
-                      label: Text(_isLoading ? '' : 'שלח'),
-                      onPressed:
-                          _isLoading
-                              ? null
-                              : () async {
-                                if (!_formKey.currentState!.validate() ||
-                                    _latitude == null ||
-                                    _longitude == null ||
-                                    _startTime == null ||
-                                    _endTime == null) {
-                                  return;
-                                }
-
-                                setState(() => _isLoading = true);
-
-                                try {
-                                  final parkingService = ParkingService();
-
-                                  final results = await parkingService
-                                      .fetchParkingPlacesByLocation(
-                                        latitude: _latitude!,
-                                        longitude: _longitude!,
-                                        startTime: _startTime!,
-                                        endTime: _endTime!,
-                                        userId: _userId,
-                                      );
-
-                                  if (!mounted) return;
-
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder:
-                                          (_) => ResultListScreen(
-                                            results: results,
-                                          ),
-                                    ),
-                                  );
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('שגיאה: ${e.toString()}'),
-                                      ),
-                                    );
-                                  }
-                                } finally {
-                                  if (mounted)
-                                    setState(() => _isLoading = false);
-                                }
-                              },
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          ),
+          ],
         ),
       ),
     );

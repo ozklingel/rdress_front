@@ -19,16 +19,18 @@ class _SignUpPageState extends State<SignUpPage> {
 
   bool _isLoading = false;
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(        leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              Navigator.pop(context);
-            },
-          ),title: const Text('הרשמה ')),
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+        title: const Text('הרשמה '),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -79,20 +81,12 @@ class _SignUpPageState extends State<SignUpPage> {
       ),
     );
   }
-  
+
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isLoading = true;
-    });
-
-    final url = Uri.parse('${AppConfig.baseUrl}/auth/signup/');
-    final body = jsonEncode({
-      'username': _usernameController.text.trim(),
-      'email': _emailController.text.trim(),
-      'password': _passwordController.text,
-      'phone_number': int.tryParse(_phoneController.text) ?? 0,
     });
 
     try {
@@ -108,11 +102,24 @@ class _SignUpPageState extends State<SignUpPage> {
       );
 
       if (response.statusCode == 201) {
-        // Success: maybe navigate or show success dialog
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Sign up successful!')));
-        Navigator.pop(context); // Go back to login or previous screen
+        // Show success dialog
+        showDialog(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                title: const Text('נרשמת בהצלחה'),
+                content: const Text('ההרשמה הושלמה בהצלחה!'),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(); // close dialog
+                      Navigator.of(context).pop(); // go back to previous screen
+                    },
+                    child: const Text('אישור'),
+                  ),
+                ],
+              ),
+        );
       } else {
         final error = jsonDecode(response.body)['error'] ?? 'Sign up failed';
         ScaffoldMessenger.of(
@@ -120,8 +127,6 @@ class _SignUpPageState extends State<SignUpPage> {
         ).showSnackBar(SnackBar(content: Text(error)));
       }
     } catch (e) {
-      print('Response body: $e');
-
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Error: $e')));

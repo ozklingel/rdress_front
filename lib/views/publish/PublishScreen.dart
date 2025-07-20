@@ -25,9 +25,9 @@ class _PublishScreenState extends State<PublishScreen> {
   final _addressController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _groupSearchController = TextEditingController();
+  double? _latitude = 32.0853;
+  double? _longitude = 34.7818;
 
-  double? _latitude = 37.7749;
-  double? _longitude = -122.4194;
   bool _isConnectedToElectricity = false;
   DateTime? _startTime;
   DateTime? _endTime;
@@ -46,6 +46,13 @@ class _PublishScreenState extends State<PublishScreen> {
   XFile? _selectedImageFile;
   final MapController _mapController = MapController();
 
+  // Define theme colors
+  final Color primaryColor = const Color(0xFF008080);
+  final Color secondaryColor = const Color(0xFF004C4C);
+  final Color backgroundColor = Colors.white;
+  final Color textColor = Colors.black87;
+  final Color inputFillColor = const Color(0xFFF5F5F5);
+
   @override
   Widget build(BuildContext context) {
     final _userId = CacheHelper.getUserId();
@@ -54,220 +61,339 @@ class _PublishScreenState extends State<PublishScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
+        backgroundColor: backgroundColor,
         appBar: AppBar(
+          backgroundColor: primaryColor,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
               Navigator.pop(context);
             },
           ),
-          title: const Text('פרסום חניה'),
+          title: const Text(
+            'פרסום חניה',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
         ),
-        body: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  CompositedTransformTarget(
-                    link: _layerLink,
-                    child: TextFormField(
-                      key: _addressKey,
-                      focusNode: _addressFocusNode,
-                      controller: _addressController,
-                      textAlign: TextAlign.right,
-                      decoration: const InputDecoration(
-                        labelText: 'כתובת',
-                        suffixIcon: Icon(Icons.search),
+        body: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                center: selectedLatLng,
+                zoom: 14.0,
+                onTap: (tapPosition, latlng) => _onMapTap(latlng),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.parkit',
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: selectedLatLng,
+                      width: 40,
+                      height: 40,
+                      child: const Icon(
+                        Icons.location_pin,
+                        color: Colors.red,
+                        size: 40,
                       ),
-                      validator:
-                          (value) =>
-                              value == null || value.isEmpty
-                                  ? 'אנא הכנס כתובת'
-                                  : null,
-                      onChanged: _onAddressChanged,
                     ),
+                  ],
+                ),
+              ],
+            ),
+
+            // Draggable bottom sheet with form
+            DraggableScrollableSheet(
+              initialChildSize: 0.42,
+              minChildSize: 0.22,
+              maxChildSize: 0.95,
+              builder: (context, scrollController) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
                   ),
-                  const SizedBox(height: 16),
-
-                  _buildGroupAutocomplete(),
-
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _startTime,
-                            );
-                            if (picked != null)
-                              setState(() => _startTime = picked);
-                          },
-                          child: Text(
-                            _startTime != null
-                                ? 'התחלה: ${_startTime!.toLocal()}'
-                                : 'בחר שעת התחלה',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final picked = await _pickDateTime(
-                              context,
-                              _endTime,
-                            );
-                            if (picked != null)
-                              setState(() => _endTime = picked);
-                          },
-                          child: Text(
-                            _endTime != null
-                                ? 'סיום: ${_endTime!.toLocal()}'
-                                : 'בחר שעת סיום',
-                          ),
-                        ),
+                  decoration: BoxDecoration(
+                    color: backgroundColor,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _descriptionController,
-                    decoration: const InputDecoration(labelText: 'תיאור'),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: pickImage,
-                    icon: const Icon(Icons.photo),
-                    label: const Text('בחר תמונה'),
-                  ),
-                  if (_selectedImageBytes != null)
-                    Image.memory(_selectedImageBytes!, height: 150),
-                  const SizedBox(height: 16),
-                  SwitchListTile(
-                    title: const Text('מחובר לחשמל'),
-                    value: _isConnectedToElectricity,
-                    onChanged:
-                        (val) =>
-                            setState(() => _isConnectedToElectricity = val),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'הקש על המפה לבחירת מיקום:',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.5,
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        center: selectedLatLng,
-                        zoom: 14.0,
-                        onTap: (tapPosition, latlng) => _onMapTap(latlng),
-                      ),
+                  child: Form(
+                    key: _formKey,
+                    child: ListView(
+                      controller: scrollController,
                       children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.example.parkit',
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[400],
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            margin: const EdgeInsets.only(bottom: 15),
+                          ),
                         ),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: selectedLatLng,
-                              width: 40,
-                              height: 40,
-                              child: const Icon(
-                                Icons.location_pin,
-                                color: Colors.red,
-                                size: 40,
+                        CompositedTransformTarget(
+                          link: _layerLink,
+                          child: TextFormField(
+                            key: _addressKey,
+                            focusNode: _addressFocusNode,
+                            controller: _addressController,
+                            textAlign: TextAlign.right,
+                            decoration: InputDecoration(
+                              labelText: 'כתובת',
+                              suffixIcon: Icon(
+                                Icons.search,
+                                color: primaryColor,
+                              ),
+                              filled: true,
+                              fillColor: inputFillColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide.none,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              labelStyle: TextStyle(color: secondaryColor),
+                            ),
+                            validator:
+                                (value) =>
+                                    value == null || value.isEmpty
+                                        ? 'אנא הכנס כתובת'
+                                        : null,
+                            onChanged: _onAddressChanged,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _buildGroupAutocomplete(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryColor,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  final picked = await _pickDateTime(
+                                    context,
+                                    _startTime,
+                                  );
+                                  if (picked != null)
+                                    setState(() => _startTime = picked);
+                                },
+                                child: Text(
+                                  _startTime != null
+                                      ? 'התחלה: ${_startTime!.toLocal()}'
+                                      : 'בחר התחלה',
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: primaryColor,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  final picked = await _pickDateTime(
+                                    context,
+                                    _endTime,
+                                  );
+                                  if (picked != null)
+                                    setState(() => _endTime = picked);
+                                },
+                                child: Text(
+                                  _endTime != null
+                                      ? 'סיום: ${_endTime!.toLocal()}'
+                                      : 'בחר סיום',
+                                  style: const TextStyle(color: Colors.white),
+                                ),
                               ),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _descriptionController,
+                          maxLines: 2,
+                          textAlign: TextAlign.right,
+                          decoration: InputDecoration(
+                            labelText: 'תיאור',
+                            filled: true,
+                            fillColor: inputFillColor,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            labelStyle: TextStyle(color: secondaryColor),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: pickImage,
+                          icon: const Icon(Icons.photo, color: Colors.white),
+                          label: const Text(
+                            'בחר תמונה',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                        ),
+                        if (_selectedImageBytes != null) ...[
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              _selectedImageBytes!,
+                              height: 150,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        SwitchListTile(
+                          title: Text(
+                            'מחובר לחשמל',
+                            style: TextStyle(
+                              color: secondaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          value: _isConnectedToElectricity,
+                          activeColor: primaryColor,
+                          onChanged:
+                              (val) => setState(
+                                () => _isConnectedToElectricity = val,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _handleSubmit,
+                          child: const Text(
+                            'שלח',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'מיקום נבחר: (${_latitude?.toStringAsFixed(6)}, ${_longitude?.toStringAsFixed(6)})',
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () async {
-                      if (_formKey.currentState!.validate() &&
-                          _latitude != null &&
-                          _longitude != null &&
-                          _startTime != null &&
-                          _endTime != null) {
-                        final uri = Uri.parse(
-                          '${AppConfig.baseUrl}/parking_place/create',
-                        );
-                        var request = http.MultipartRequest('POST', uri);
-                        request.fields['address'] = _addressController.text;
-                        request.fields['owner_id'] = _userId!;
-                        request.fields['latitude'] = _latitude.toString();
-                        request.fields['longitude'] = _longitude.toString();
-                        request.fields['start_time'] =
-                            _startTime!.toIso8601String();
-                        request.fields['end_time'] =
-                            _endTime!.toIso8601String();
-                        request.fields['is_connected_to_electricity'] =
-                            _isConnectedToElectricity.toString();
-                        request.fields['description'] =
-                            _descriptionController.text;
-
-                        if (_selectedGroup != null) {
-                          request.fields['group_id'] = _selectedGroup!['id'];
-                        }
-
-                        if (_selectedImageFile != null && !kIsWeb) {
-                          request.files.add(
-                            await http.MultipartFile.fromPath(
-                              'image',
-                              _selectedImageFile!.path,
-                            ),
-                          );
-                        }
-
-                        final response = await request.send();
-                        final respStr = await response.stream.bytesToString();
-                        if (response.statusCode == 201) {
-                          if (mounted) Navigator.pop(context);
-                          showDialog(
-                            context: context,
-                            builder:
-                                (context) => const AlertDialog(
-                                  title: Text('הצלחה'),
-                                  content: Text('מקום החניה פורסם בהצלחה!'),
-                                ),
-                          );
-                        } else {
-                          showDialog(
-                            context: context,
-                            builder:
-                                (context) => AlertDialog(
-                                  title: const Text('שגיאה'),
-                                  content: Text('נכשל בשליחה: $respStr'),
-                                ),
-                          );
-                        }
-                      }
-                    },
-                    child: const Text('שלח'),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          ),
+          ],
         ),
       ),
     );
+  }
+
+  void _handleSubmit() async {
+    if (_formKey.currentState!.validate() &&
+        _latitude != null &&
+        _longitude != null &&
+        _startTime != null &&
+        _endTime != null) {
+      final uri = Uri.parse('${AppConfig.baseUrl}/parking_place/create');
+      var request = http.MultipartRequest('POST', uri);
+      request.fields['address'] = _addressController.text;
+      request.fields['owner_id'] = CacheHelper.getUserId()!;
+      request.fields['latitude'] = _latitude.toString();
+      request.fields['longitude'] = _longitude.toString();
+      request.fields['start_time'] = _startTime!.toIso8601String();
+      request.fields['end_time'] = _endTime!.toIso8601String();
+      request.fields['is_connected_to_electricity'] =
+          _isConnectedToElectricity.toString();
+      request.fields['description'] = _descriptionController.text;
+      if (_selectedGroup != null) {
+        request.fields['group_id'] = _selectedGroup!['id'];
+      }
+      if (_selectedImageFile != null && !kIsWeb) {
+        request.files.add(
+          await http.MultipartFile.fromPath('image', _selectedImageFile!.path),
+        );
+      }
+
+      final response = await request.send();
+      final respStr = await response.stream.bytesToString();
+      if (response.statusCode == 201) {
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder:
+                (context) => const AlertDialog(
+                  title: Text('הצלחה'),
+                  content: Text('מקום החניה פורסם בהצלחה!'),
+                ),
+          );
+        }
+      } else {
+        showDialog(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                title: const Text('שגיאה'),
+                content: Text('נכשל בשליחה: $respStr'),
+              ),
+        );
+      }
+    }
   }
 
   Future<void> pickImage() async {
@@ -426,6 +552,7 @@ class _PublishScreenState extends State<PublishScreen> {
                       title: Text(
                         prediction['description'],
                         textDirection: TextDirection.rtl,
+                        style: TextStyle(color: secondaryColor),
                       ),
                       onTap:
                           () => _selectPlace(
@@ -453,7 +580,7 @@ class _PublishScreenState extends State<PublishScreen> {
             suffixIcon:
                 _showGroupSuggestions
                     ? IconButton(
-                      icon: Icon(Icons.close),
+                      icon: Icon(Icons.close, color: primaryColor),
                       onPressed: () {
                         setState(() {
                           _groupSearchController.clear();
@@ -464,6 +591,17 @@ class _PublishScreenState extends State<PublishScreen> {
                       },
                     )
                     : null,
+            filled: true,
+            fillColor: inputFillColor,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide.none,
+            ),
+            labelStyle: TextStyle(color: secondaryColor),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
           ),
           validator: (_) => null, // optional
           onChanged: (val) async {
@@ -489,14 +627,26 @@ class _PublishScreenState extends State<PublishScreen> {
             margin: const EdgeInsets.only(top: 4),
             decoration: BoxDecoration(
               border: Border.all(color: Colors.grey.shade300),
-              color: Colors.white,
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: ListView.builder(
               itemCount: _groupSuggestions.length,
               itemBuilder: (context, index) {
                 final group = _groupSuggestions[index];
                 return ListTile(
-                  title: Text(group['name'], textAlign: TextAlign.right),
+                  title: Text(
+                    group['name'],
+                    textAlign: TextAlign.right,
+                    style: TextStyle(color: secondaryColor),
+                  ),
                   onTap: () {
                     setState(() {
                       _groupSearchController.text = group['name'];
