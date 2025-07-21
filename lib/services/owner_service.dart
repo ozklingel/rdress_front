@@ -4,7 +4,7 @@ import 'package:parkit_front/const/constants.dart';
 
 class OwnerService {
   static Future<String?> fetchPhoneNumber(String ownerId) async {
-    final Uri url = Uri.parse('${AppConfig.baseUrl}/users/$ownerId');
+    final Uri url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$ownerId');
 
     try {
       final response = await http.get(url);
@@ -23,7 +23,7 @@ class OwnerService {
   }
 
   static Future<String?> fetchOwnerName(String ownerId) async {
-    final Uri url = Uri.parse('${AppConfig.baseUrl}/users/$ownerId');
+    final Uri url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$ownerId');
 
     try {
       final response = await http.get(url);

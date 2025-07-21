@@ -350,7 +350,7 @@ class _PublishScreenState extends State<PublishScreen> {
         _longitude != null &&
         _startTime != null &&
         _endTime != null) {
-      final uri = Uri.parse('${AppConfig.baseUrl}/parking_place/create');
+      final uri = Uri.parse('${AppConfig.baseUrl}${AppConfig.parking_place_create}');
       var request = http.MultipartRequest('POST', uri);
       request.fields['address'] = _addressController.text;
       request.fields['owner_id'] = CacheHelper.getUserId()!;
@@ -441,7 +441,7 @@ class _PublishScreenState extends State<PublishScreen> {
     if (input.isEmpty) return;
 
     final String url =
-        '${AppConfig.baseUrl}/parking_place/google_map/autocomplete?input=${Uri.encodeComponent(input)}';
+        '${AppConfig.baseUrl}${AppConfig.parking_place_google_map_autocomplete}${Uri.encodeComponent(input)}';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -457,7 +457,7 @@ class _PublishScreenState extends State<PublishScreen> {
   Future<void> _selectPlace(String placeId, String description) async {
     _removeOverlay();
     final String url =
-        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
+        '${AppConfig.baseUrl}${AppConfig.parking_place_google_map_details}$placeId';
 
     try {
       final response = await http.get(Uri.parse(url));

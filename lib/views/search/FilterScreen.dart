@@ -44,7 +44,6 @@ class _PublishScreenState extends State<FilterScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final selectedLatLng = LatLng(_latitude!, _longitude!);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -330,7 +329,7 @@ class _PublishScreenState extends State<FilterScreen> {
     }
 
     final String url =
-        '${AppConfig.baseUrl}/parking_place/google_map/autocomplete?input=${Uri.encodeComponent(input)}';
+        '${AppConfig.baseUrl}${AppConfig.parking_place_google_map_autocomplete}${Uri.encodeComponent(input)}';
 
     try {
       final response = await http.get(Uri.parse(url));
@@ -353,7 +352,7 @@ class _PublishScreenState extends State<FilterScreen> {
     _removeOverlay();
 
     final String url =
-        '${AppConfig.baseUrl}/parking_place/google_map/details?place_id=$placeId';
+        '${AppConfig.baseUrl}${AppConfig.parking_place_google_map_details}$placeId';
 
     try {
       final response = await http.get(Uri.parse(url));

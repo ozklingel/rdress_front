@@ -118,7 +118,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   Future<void> _fetchParkingDetails() async {
     if (widget.parkingPlaceId == null) return;
 
-    final url = Uri.parse('${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}');
+    final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.parking_place}${widget.parkingPlaceId}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -148,7 +148,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
   }
 
   Future<void> _fetchUsername(String userId) async {
-    final url = Uri.parse('${AppConfig.baseUrl}/users/$userId');
+    final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -173,7 +173,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       _message = null;
     });
     print(widget.parkingPlaceId);
-    final url = Uri.parse('${AppConfig.baseUrl}/parking_place/${widget.parkingPlaceId}/catch');
+    final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.parking_place}${widget.parkingPlaceId}/catch');
     try {
       final body = <String, dynamic>{};
       if (widget.userId != null && widget.userId!.isNotEmpty) {

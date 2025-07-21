@@ -45,6 +45,7 @@ class ResultListScreen extends StatelessWidget {
                     },
                   );
                 },
+                
               ),
     );
   }

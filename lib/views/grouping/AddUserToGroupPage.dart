@@ -169,7 +169,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
     try {
       final res = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/users/?search=$query'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users_serach}$query'),
       );
       if (res.statusCode == 200) {
         setState(
@@ -195,7 +195,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
     try {
       final res = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/users/$userId/groups?search=$search'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$search'),
       );
       if (res.statusCode == 200) {
         final groups = List<Map<String, dynamic>>.from(jsonDecode(res.body));
@@ -216,7 +216,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
   Future<void> addUserToGroup(String groupId, String userId) async {
     try {
       final res = await http.post(
-        Uri.parse('${AppConfig.baseUrl}/users/$groupId/add-member'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId/add-member'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': userId}),
       );

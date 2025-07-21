@@ -178,7 +178,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     if (userId == null || userId.isEmpty) return null;
     try {
       final response = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/users/$userId'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId'),
       );
       if (response.statusCode == 200) {
         return json.decode(response.body);

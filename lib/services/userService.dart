@@ -29,7 +29,7 @@ final userProvider = FutureProvider<User>((ref) async {
 
   print('[UserProvider] Fetching user data from API for userId=$userId');
   final response = await http.get(
-    Uri.parse('${AppConfig.baseUrl}/users/$userId'),
+    Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId'),
   );
 
   print('[UserProvider] API response status: ${response.statusCode}');
@@ -53,7 +53,7 @@ Future<List<Map<String, dynamic>>> searchGroupsByName(String query) async {
   final userId = CacheHelper.getUserId();
 
   final url = Uri.parse(
-    '${AppConfig.baseUrl}/users/$userId/groups?search=$query',
+    '${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$query',
   );
   final response = await http.get(url);
 
@@ -117,7 +117,7 @@ Future<List<Map<String, dynamic>>> searchUsersByName(String query) async {
 }
 
 Future<bool> addUserToGroup(String groupId, String userId) async {
-  final url = Uri.parse('${AppConfig.baseUrl}/users/$groupId/add-member');
+  final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId/add-member');
   final response = await http.post(
     url,
     headers: {'Content-Type': 'application/json'},

@@ -89,7 +89,7 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   }
 
   Future<void> _fetchUserData() async {
-    final url = Uri.parse('${AppConfig.baseUrl}/users/${widget.userId}');
+    final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}${widget.userId}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {

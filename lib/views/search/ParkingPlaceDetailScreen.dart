@@ -20,7 +20,7 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
       parkingPlace.longitude,
     );
     final userId = CacheHelper.getUserId();
-
+    print(parkingPlace.imageUrl);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -29,7 +29,7 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
             Navigator.pop(context);
           },
         ),
-        title: const Text('פרטי חניה  '),
+        title: const Text('פרטי חניה'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -68,35 +68,57 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+
             const SizedBox(height: 16),
+
+            if (parkingPlace.imageUrl != null &&
+                parkingPlace.imageUrl!.isNotEmpty)
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    parkingPlace.imageUrl!,
+                    height: 200,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+
+            const SizedBox(height: 16),
+
             Text(
-              'Address: ${parkingPlace.address}',
+              'כתובת: ${parkingPlace.address}',
               style: const TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 8),
             Text(
-              'Start Time: ${parkingPlace.startTime}',
+              'שעת התחלה: ${parkingPlace.startTime}',
               style: const TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 8),
             Text(
-              'End Time: ${parkingPlace.endTime}',
+              'שעת סיום: ${parkingPlace.endTime}',
               style: const TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 8),
             Text(
-              'Electricity: ${parkingPlace.isConnectedToElectricity ? "Yes" : "No"}',
+              'חיבור לחשמל: ${parkingPlace.isConnectedToElectricity ? "כן" : "לא"}',
               style: const TextStyle(fontSize: 16),
             ),
+
             const SizedBox(height: 20),
+
             Center(
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.chat),
-                label: const Text('Call Owner (WhatsApp)'),
+                label: const Text('צור קשר עם בעל החניה (וואטסאפ)'),
                 onPressed: () => _contactOwnerViaWhatsApp(context),
               ),
             ),
+
             const SizedBox(height: 8),
+
             Center(
               child: ElevatedButton.icon(
                 icon: const Icon(Icons.notifications),
@@ -109,23 +131,27 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
                     ),
               ),
             ),
-            ElevatedButton(
-              onPressed: () async {
-                var _userId = userId;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder:
-                        (_) => ChatScreen(
-                          ownerId: parkingPlace.owner,
-                          currentUserId:
-                              _userId ??
-                              '', // Replace this with actual current user ID
-                        ),
-                  ),
-                );
-              },
-              child: const Text('Chat with Owner'),
+
+            const SizedBox(height: 8),
+
+            Center(
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.message),
+                label: const Text('צ\'אט עם בעל החניה'),
+                onPressed: () async {
+                  var _userId = userId;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (_) => ChatScreen(
+                            ownerId: parkingPlace.owner,
+                            currentUserId: _userId ?? '',
+                          ),
+                    ),
+                  );
+                },
+              ),
             ),
           ],
         ),

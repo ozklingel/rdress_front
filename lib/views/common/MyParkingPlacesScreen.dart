@@ -65,7 +65,7 @@ class MyParkingPlacesScreen extends StatelessWidget {
   
   Future<List<Map<String, dynamic>>> fetchParkingPlaces() async {
     final url = Uri.parse(
-      '${AppConfig.baseUrl}/parking_place/by_user/$ownerId',
+      '${AppConfig.baseUrl}${AppConfig.parking_place_by_user}$ownerId',
     );
     final response = await http.get(url);
 
