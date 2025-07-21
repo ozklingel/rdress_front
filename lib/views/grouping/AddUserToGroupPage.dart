@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 
 class AddUserToGroupPage extends StatefulWidget {
   const AddUserToGroupPage({super.key});
@@ -22,7 +23,6 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
   bool _showGroupSuggestions = false;
 
-
   @override
   Widget build(BuildContext context) {
     // Assume you get current user id somehow, hardcoded here for example:
@@ -31,12 +31,15 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        appBar: AppBar(        leading: IconButton(
+        appBar: AppBar(
+          leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
               Navigator.pop(context);
             },
-          ),title: const Text('הוספת משתמש לקבוצה')),
+          ),
+          title: const Text('הוספת משתמש לקבוצה'),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -160,7 +163,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
       ),
     );
   }
-  
+
   Future<void> fetchUserSuggestions(String query) async {
     if (query.length < 2) {
       setState(() => userSuggestions = []);
@@ -195,7 +198,9 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
     try {
       final res = await http.get(
-        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$search'),
+        Uri.parse(
+          '${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$search',
+        ),
       );
       if (res.statusCode == 200) {
         final groups = List<Map<String, dynamic>>.from(jsonDecode(res.body));
@@ -233,7 +238,10 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      Navigator.of(context).pop();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => MyGroupsPage()),
+                      );
                       // Optionally clear selected user/group or reset form here if you want
                     },
                     child: const Text('אישור'),

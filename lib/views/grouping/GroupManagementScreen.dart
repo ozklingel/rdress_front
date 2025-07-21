@@ -28,12 +28,7 @@ class GroupManagementScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.person_add_alt_1),
-                label: const Text('הוסף לקבוצה'),
-                onPressed: () => _navigateToAddUserToGroup(context),
-              ),
+        
               const SizedBox(height: 20),
               ElevatedButton.icon(
                 icon: const Icon(Icons.groups),

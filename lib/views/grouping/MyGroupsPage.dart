@@ -6,6 +6,7 @@ import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/services/userService.dart' as UserService;
 import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
+import 'package:parkit_front/views/grouping/CreateGroupPage.dart';
 
 class MyGroupsPage extends StatefulWidget {
   const MyGroupsPage({super.key});
@@ -45,49 +46,12 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
     }
   }
 
-  Future<void> _createUserGroup(BuildContext context) async {
-    final nameController = TextEditingController();
-    final _userId = CacheHelper.getUserId();
-
-    await showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: const Text('צור קבוצת משתמשים'),
-            content: TextField(
-              controller: nameController,
-              decoration: const InputDecoration(hintText: 'שם הקבוצה'),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('ביטול'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final name = nameController.text.trim();
-                  if (name.isNotEmpty) {
-                    final response = await UserService.createGroup(
-                      name,
-                      _userId!,
-                    );
-                    Navigator.pop(context);
-                    if (response) {
-                      fetchMyGroups(); // Refresh after creation
-                    }
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          response ? 'הקבוצה נוצרה' : 'נכשל ביצירת קבוצה',
-                        ),
-                      ),
-                    );
-                  }
-                },
-                child: const Text('צור'),
-              ),
-            ],
-          ),
+  void _createUserGroup(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateGroupPage(onGroupCreated: fetchMyGroups),
+      ),
     );
   }
 
