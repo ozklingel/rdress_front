@@ -7,9 +7,7 @@ import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 // import 'AllGroupsPage.dart';
 
 class GroupManagementScreen extends StatelessWidget {
-  final VoidCallback onCreateGroup;
-
-  const GroupManagementScreen({super.key, required this.onCreateGroup});
+  const GroupManagementScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -30,11 +28,6 @@ class GroupManagementScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ElevatedButton.icon(
-                icon: const Icon(Icons.group_add),
-                label: const Text('צור קבוצת משתמשים'),
-                onPressed: onCreateGroup,
-              ),
               const SizedBox(height: 20),
               ElevatedButton.icon(
                 icon: const Icon(Icons.person_add_alt_1),

@@ -72,8 +72,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                         MaterialPageRoute(
                           builder:
                               (_) => GroupManagementScreen(
-                                onCreateGroup:
-                                    () => _createUserGroup(user['id']),
+                            
                               ),
                         ),
                       );
@@ -245,47 +244,6 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     }
   }
 
-  Future<void> _createUserGroup(String ownerId) async {
-    final nameController = TextEditingController();
-    await showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: const Text('צור קבוצת משתמשים'),
-            content: TextField(
-              controller: nameController,
-              decoration: const InputDecoration(hintText: 'שם הקבוצה'),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('ביטול'),
-              ),
-              TextButton(
-                onPressed: () async {
-                  final name = nameController.text.trim();
-                  if (name.isNotEmpty) {
-                    final response = await UserService.createGroup(
-                      name,
-                      ownerId,
-                    );
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          response ? 'הקבוצה נוצרה' : 'נכשל ביצירת קבוצה',
-                        ),
-                      ),
-                    );
-                  }
-                },
-                child: const Text('צור'),
-              ),
-            ],
-          ),
-    );
-  }
-}
 
 Widget buildFriendlyButton({
   required String label,
@@ -315,4 +273,5 @@ Widget buildFriendlyButton({
       ),
     ),
   );
+}
 }
