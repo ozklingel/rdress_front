@@ -20,7 +20,6 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
       parkingPlace.longitude,
     );
     final userId = CacheHelper.getUserId();
-    print(parkingPlace.imageUrl);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
