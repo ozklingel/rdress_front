@@ -96,7 +96,7 @@ Future<void> saveTokenToServer(String userId) async {
 
 Future<bool> createGroup(String name, String ownerId) async {
   final response = await http.post(
-    Uri.parse('${AppConfig.baseUrl}/users/create_group'),
+    Uri.parse('${AppConfig.baseUrl}${AppConfig.users_create_group}'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({'name': name, 'owner_id': ownerId}),
   );
@@ -104,7 +104,7 @@ Future<bool> createGroup(String name, String ownerId) async {
 }
 
 Future<List<Map<String, dynamic>>> searchUsersByName(String query) async {
-  final url = Uri.parse('${AppConfig.baseUrl}/users?search=$query');
+  final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users_serach}$query');
   final response = await http.get(url);
 
   if (response.statusCode == 200) {

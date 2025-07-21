@@ -25,8 +25,6 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Assume you get current user id somehow, hardcoded here for example:
-    final currentUserId = '91ffb5fc-907a-416d-bdc7-99dcd513ee14';
 
     return Directionality(
       textDirection: TextDirection.rtl,

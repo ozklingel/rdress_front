@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
-import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/services/userService.dart' as UserService;
-import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 
 class CreateGroupPage extends StatefulWidget {
   final VoidCallback onGroupCreated;

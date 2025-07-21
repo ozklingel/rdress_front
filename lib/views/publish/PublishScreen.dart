@@ -55,7 +55,6 @@ class _PublishScreenState extends State<PublishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final _userId = CacheHelper.getUserId();
     final selectedLatLng = LatLng(_latitude!, _longitude!);
 
     return Directionality(

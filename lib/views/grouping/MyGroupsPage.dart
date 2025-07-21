@@ -3,8 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import 'package:parkit_front/const/constants.dart';
-import 'package:parkit_front/services/CacheHelper.dart';
-import 'package:parkit_front/services/userService.dart' as UserService;
+
 import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 import 'package:parkit_front/views/grouping/CreateGroupPage.dart';
 
@@ -28,7 +27,7 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
   Future<void> fetchMyGroups() async {
     try {
       final res = await http.get(
-        Uri.parse('${AppConfig.baseUrl}/users/groups'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users_groups}'),
       );
 
       if (res.statusCode == 200) {

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/common/ParkingPlaceDetailsScreen.dart';
-import 'package:parkit_front/views/grouping/AllGroupsPage.dart';
-import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 
 class MyParkingPlacesScreen extends StatelessWidget {
   final String ownerId;
@@ -67,19 +65,8 @@ class MyParkingPlacesScreen extends StatelessWidget {
       ),
     );
   }
-  void _navigateToMyGroups(BuildContext context) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => const MyGroupsPage()),
-  );
-}
+ 
 
-void _navigateToAllGroups(BuildContext context) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => const AllGroupsPage()),
-  );
-}
 
   Future<List<Map<String, dynamic>>> fetchParkingPlaces() async {
     final url = Uri.parse(

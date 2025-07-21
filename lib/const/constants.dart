@@ -18,4 +18,10 @@ class AppConfig {
   static var users='/users/';
 
   static var users_serach='/users/?search=';
+
+  static var users_create_group='/users/create_group';
+
+  static var users_groups='/users/groups';
+
+  static var join='/join';
 }

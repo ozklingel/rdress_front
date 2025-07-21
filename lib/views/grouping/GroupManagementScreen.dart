@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 import 'package:parkit_front/views/grouping/AllGroupsPage.dart';
 import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 // TODO: Import the actual pages when created
@@ -48,12 +47,6 @@ class GroupManagementScreen extends StatelessWidget {
     );
   }
 
-  void _navigateToAddUserToGroup(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AddUserToGroupPage()),
-    );
-  }
 
   void _navigateToMyGroups(BuildContext context) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => MyGroupsPage()));

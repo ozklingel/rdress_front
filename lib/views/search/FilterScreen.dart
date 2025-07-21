@@ -2,11 +2,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/services/ParkingService.dart';
 import 'package:parkit_front/views/search/ResultListScreen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:http/http.dart' as http;
