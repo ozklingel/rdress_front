@@ -53,6 +53,14 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
       ),
     );
   }
+    void _addUserToGroup(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddUserToGroupPage(onGroupCreated: fetchMyGroups),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,18 +79,12 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
                 onPressed: () => _createUserGroup(context),
               ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
+                       ElevatedButton.icon(
                 icon: const Icon(Icons.person_add_alt_1),
                 label: const Text('הוסף לקבוצה'),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const AddUserToGroupPage(),
-                    ),
-                  );
-                },
+                onPressed: () => _addUserToGroup(context),
               ),
+             
               const SizedBox(height: 20),
               _loading
                   ? const Expanded(

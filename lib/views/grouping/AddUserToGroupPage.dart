@@ -5,7 +5,9 @@ import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 
 class AddUserToGroupPage extends StatefulWidget {
-  const AddUserToGroupPage({super.key});
+  final VoidCallback onGroupCreated;
+
+  const AddUserToGroupPage({super.key, required this.onGroupCreated});
 
   @override
   State<AddUserToGroupPage> createState() => _AddUserToGroupPageState();
@@ -25,7 +27,6 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
   @override
   Widget build(BuildContext context) {
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -227,26 +228,13 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
       final success = res.statusCode == 200;
 
       if (success) {
-        showDialog(
-          context: context,
-          builder:
-              (context) => AlertDialog(
-                title: const Text('הצלחה'),
-                content: const Text('המשתמש נוסף לקבוצה בהצלחה!'),
-                actions: [
-                  TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => MyGroupsPage()),
-                      );
-                      // Optionally clear selected user/group or reset form here if you want
-                    },
-                    child: const Text('אישור'),
-                  ),
-                ],
-              ),
-        );
+        widget.onGroupCreated();
+
+        Navigator.pop(context);
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('משתמש נוסף בהצלחה')));
       } else {
         ScaffoldMessenger.of(
           context,
