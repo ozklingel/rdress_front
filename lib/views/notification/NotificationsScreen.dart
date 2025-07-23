@@ -61,6 +61,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         builder:
                             (_) => NotificationDetailScreen(
                               parkingPlaceId: n.parkingPlaceId ?? '',
+                              title: n.title ?? '',
+                              asker_id:n.caughtBy?? '',
                               userId: n.caughtBy ?? '',
                             ),
                       ),

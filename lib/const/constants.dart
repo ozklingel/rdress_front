@@ -1,7 +1,7 @@
 // lib/constants.dart
 class AppConfig {
-  //static const String baseUrl = 'http://54.155.45.119:5000';
-  static const String baseUrl = 'http://192.168.66.113:5000';
+  static const String baseUrl = 'http://54.155.45.119:5000';
+  //static const String baseUrl = 'http://192.168.66.113:5000';
   //static const String baseUrl = 'http://127.0.0.1:5000';
 
   static var searchByCoordinatot = '/parking_place/searchByCoordinatot';
@@ -27,4 +27,6 @@ class AppConfig {
   static var users_groups = '/users/groups';
 
   static var join = '/join';
+
+  static var addMember = '/add-member';
 }

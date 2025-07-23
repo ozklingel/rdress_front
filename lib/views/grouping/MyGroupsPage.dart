@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/services/CacheHelper.dart';
 
 import 'package:parkit_front/views/grouping/AddUserToGroupPage.dart';
 import 'package:parkit_front/views/grouping/CreateGroupPage.dart';
@@ -26,8 +27,10 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
 
   Future<void> fetchMyGroups() async {
     try {
+      final userId = CacheHelper.getUserId();
+      print('${AppConfig.baseUrl}${AppConfig.users_groups}/$userId');
       final res = await http.get(
-        Uri.parse('${AppConfig.baseUrl}${AppConfig.users_groups}'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users_groups}/$userId'),
       );
 
       if (res.statusCode == 200) {
@@ -53,7 +56,8 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
       ),
     );
   }
-    void _addUserToGroup(BuildContext context) {
+
+  void _addUserToGroup(BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -79,12 +83,12 @@ class _MyGroupsPageState extends State<MyGroupsPage> {
                 onPressed: () => _createUserGroup(context),
               ),
               const SizedBox(height: 20),
-                       ElevatedButton.icon(
+              ElevatedButton.icon(
                 icon: const Icon(Icons.person_add_alt_1),
                 label: const Text('הוסף לקבוצה'),
                 onPressed: () => _addUserToGroup(context),
               ),
-             
+
               const SizedBox(height: 20),
               _loading
                   ? const Expanded(

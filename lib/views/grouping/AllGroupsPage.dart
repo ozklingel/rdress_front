@@ -17,7 +17,9 @@ class _AllGroupsPageState extends State<AllGroupsPage> {
   bool _loading = true;
 
   Future<void> fetchAllGroups() async {
-    final res = await http.get(Uri.parse('${AppConfig.baseUrl}${AppConfig.users_groups}'));
+    final res = await http.get(
+      Uri.parse('${AppConfig.baseUrl}${AppConfig.users_groups}'),
+    );
     if (res.statusCode == 200) {
       setState(() {
         _groups = List<Map<String, dynamic>>.from(json.decode(res.body));
@@ -31,7 +33,7 @@ class _AllGroupsPageState extends State<AllGroupsPage> {
   Future<void> requestToJoin(String groupId, _userId) async {
     final res = await http.post(
       Uri.parse(
-        '${AppConfig.baseUrl}${AppConfig.users_groups}$groupId${AppConfig.join}?user_id=$_userId',
+        '${AppConfig.baseUrl}${AppConfig.users_groups}/$groupId${AppConfig.join}?user_id=$_userId',
       ),
       //headers: {'Authorization': 'Bearer $token'},
     );

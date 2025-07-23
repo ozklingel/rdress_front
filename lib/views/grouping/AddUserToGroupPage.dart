@@ -220,7 +220,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
   Future<void> addUserToGroup(String groupId, String userId) async {
     try {
       final res = await http.post(
-        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId/add-member'),
+        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId${AppConfig.addMember}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': userId}),
       );
@@ -229,12 +229,10 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
 
       if (success) {
         widget.onGroupCreated();
-
         Navigator.pop(context);
-
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('משתמש נוסף בהצלחה')));
+        ).showSnackBar(const SnackBar(content: Text(' בקשה להוספת משתמש לקבוצה נשלחה בהצלחה')));
       } else {
         ScaffoldMessenger.of(
           context,
