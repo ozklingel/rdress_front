@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/services/userService.dart';
 import 'package:parkit_front/views/grouping/MyGroupsPage.dart';
 
 class AddUserToGroupPage extends StatefulWidget {
@@ -107,10 +108,13 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
                           : null,
                 ),
                 enabled: selectedUser != null,
-                onChanged: (val) {
+                onChanged: (val) async {
                   if (selectedUser != null) {
-                    fetchGroups(selectedUser!['id'], val);
+                    final groups = await searchGroupsByName(val);
+
                     setState(() {
+                      groupSuggestions = groups;
+                      _showGroupSuggestions = groups.isNotEmpty;
                       selectedGroup = null;
                     });
                   }
@@ -186,41 +190,43 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
     }
   }
 
-  Future<void> fetchGroups(String userId, String search) async {
-    if (search.length < 2) {
-      setState(() {
-        groupSuggestions = [];
-        _showGroupSuggestions = false;
-      });
-      return;
-    }
+  // Future<void> fetchGroups(String userId, String search) async {
+  //   if (search.length < 2) {
+  //     setState(() {
+  //       groupSuggestions = [];
+  //       _showGroupSuggestions = false;
+  //     });
+  //     return;
+  //   }
 
-    try {
-      final res = await http.get(
-        Uri.parse(
-          '${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$search',
-        ),
-      );
-      if (res.statusCode == 200) {
-        final groups = List<Map<String, dynamic>>.from(jsonDecode(res.body));
-        setState(() {
-          groupSuggestions = groups;
-          _showGroupSuggestions = groups.isNotEmpty;
-        });
-      }
-    } catch (e) {
-      print('Error fetching groups: $e');
-      setState(() {
-        groupSuggestions = [];
-        _showGroupSuggestions = false;
-      });
-    }
-  }
+  //   try {
+  //     final res = await http.get(
+  //       Uri.parse(
+  //         '${AppConfig.baseUrl}${AppConfig.users}/groups/$userId?search=$search',
+  //       ),
+  //     );
+  //     if (res.statusCode == 200) {
+  //       final groups = List<Map<String, dynamic>>.from(jsonDecode(res.body));
+  //       setState(() {
+  //         groupSuggestions = groups;
+  //         _showGroupSuggestions = groups.isNotEmpty;
+  //       });
+  //     }
+  //   } catch (e) {
+  //     print('Error fetching groups: $e');
+  //     setState(() {
+  //       groupSuggestions = [];
+  //       _showGroupSuggestions = false;
+  //     });
+  //   }
+  // }
 
   Future<void> addUserToGroup(String groupId, String userId) async {
     try {
       final res = await http.post(
-        Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId${AppConfig.addMember}'),
+        Uri.parse(
+          '${AppConfig.baseUrl}${AppConfig.users}$groupId${AppConfig.addMember}',
+        ),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': userId}),
       );
@@ -230,9 +236,11 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
       if (success) {
         widget.onGroupCreated();
         Navigator.pop(context);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(' בקשה להוספת משתמש לקבוצה נשלחה בהצלחה')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(' בקשה להוספת משתמש לקבוצה נשלחה בהצלחה'),
+          ),
+        );
       } else {
         ScaffoldMessenger.of(
           context,

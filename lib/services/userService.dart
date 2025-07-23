@@ -53,7 +53,7 @@ Future<List<Map<String, dynamic>>> searchGroupsByName(String query) async {
   final userId = CacheHelper.getUserId();
 
   final url = Uri.parse(
-    '${AppConfig.baseUrl}${AppConfig.users}$userId/groups?search=$query',
+          '${AppConfig.baseUrl}${AppConfig.users}/groups/$userId?search=$query',
   );
   final response = await http.get(url);
 
