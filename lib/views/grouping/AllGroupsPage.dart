@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
+import 'package:parkit_front/services/userService.dart';
 
 class AllGroupsPage extends StatefulWidget {
   const AllGroupsPage({super.key});
@@ -30,17 +31,6 @@ class _AllGroupsPageState extends State<AllGroupsPage> {
     }
   }
 
-  Future<void> requestToJoin(String groupId, _userId) async {
-    final res = await http.post(
-      Uri.parse(
-        '${AppConfig.baseUrl}${AppConfig.users_groups}/$groupId${AppConfig.join}?user_id=$_userId',
-      ),
-      //headers: {'Authorization': 'Bearer $token'},
-    );
-    final msg = res.statusCode == 200 ? 'בקשה נשלחה' : 'שגיאה';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
   @override
   void initState() {
     super.initState();
@@ -65,7 +55,9 @@ class _AllGroupsPageState extends State<AllGroupsPage> {
                     child: ListTile(
                       title: Text(group['name']),
                       trailing: ElevatedButton(
-                        onPressed: () => requestToJoin(group['id'], _userId),
+                        onPressed:
+                            () =>
+                                addUserToGroup(group['id'], _userId!, context),
                         child: const Text('הצטרף'),
                       ),
                     ),

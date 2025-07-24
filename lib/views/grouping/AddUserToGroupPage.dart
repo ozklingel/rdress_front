@@ -35,7 +35,8 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             onPressed: () {
-              Navigator.pop(context);
+              widget.onGroupCreated();
+              Navigator.pop(context, true);
             },
           ),
           title: const Text('הוספת משתמש לקבוצה'),
@@ -157,6 +158,7 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
                         ? () => addUserToGroup(
                           selectedGroup!['id'],
                           selectedUser!['id'],
+                          context,
                         )
                         : null,
               ),
@@ -187,70 +189,6 @@ class _AddUserToGroupPageState extends State<AddUserToGroupPage> {
       }
     } catch (e) {
       print('Error fetching users: $e');
-    }
-  }
-
-  // Future<void> fetchGroups(String userId, String search) async {
-  //   if (search.length < 2) {
-  //     setState(() {
-  //       groupSuggestions = [];
-  //       _showGroupSuggestions = false;
-  //     });
-  //     return;
-  //   }
-
-  //   try {
-  //     final res = await http.get(
-  //       Uri.parse(
-  //         '${AppConfig.baseUrl}${AppConfig.users}/groups/$userId?search=$search',
-  //       ),
-  //     );
-  //     if (res.statusCode == 200) {
-  //       final groups = List<Map<String, dynamic>>.from(jsonDecode(res.body));
-  //       setState(() {
-  //         groupSuggestions = groups;
-  //         _showGroupSuggestions = groups.isNotEmpty;
-  //       });
-  //     }
-  //   } catch (e) {
-  //     print('Error fetching groups: $e');
-  //     setState(() {
-  //       groupSuggestions = [];
-  //       _showGroupSuggestions = false;
-  //     });
-  //   }
-  // }
-
-  Future<void> addUserToGroup(String groupId, String userId) async {
-    try {
-      final res = await http.post(
-        Uri.parse(
-          '${AppConfig.baseUrl}${AppConfig.users}$groupId${AppConfig.addMember}',
-        ),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'user_id': userId}),
-      );
-
-      final success = res.statusCode == 200;
-
-      if (success) {
-        widget.onGroupCreated();
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(' בקשה להוספת משתמש לקבוצה נשלחה בהצלחה'),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('שגיאה בהוספה')));
-      }
-    } catch (e) {
-      print('Error adding user to group: $e');
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('שגיאה ברשת')));
     }
   }
 

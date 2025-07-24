@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/services/CacheHelper.dart';
@@ -53,7 +54,7 @@ Future<List<Map<String, dynamic>>> searchGroupsByName(String query) async {
   final userId = CacheHelper.getUserId();
 
   final url = Uri.parse(
-          '${AppConfig.baseUrl}${AppConfig.users}/groups/$userId?search=$query',
+    '${AppConfig.baseUrl}${AppConfig.users}/groups/$userId?search=$query',
   );
   final response = await http.get(url);
 
@@ -116,12 +117,30 @@ Future<List<Map<String, dynamic>>> searchUsersByName(String query) async {
   }
 }
 
-Future<bool> addUserToGroup(String groupId, String userId) async {
-  final url = Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$groupId/add-member');
-  final response = await http.post(
-    url,
-    headers: {'Content-Type': 'application/json'},
-    body: json.encode({'user_id': userId}),
+Future<void> addUserToGroup(String groupId, String askerId, context) async {
+  final url = Uri.parse(
+    '${AppConfig.baseUrl}/users/$groupId${AppConfig.addMember}',
   );
-  return response.statusCode == 200;
+  var userId = CacheHelper.getUserId()!;
+
+  try {
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'user_id': userId, 'asker_id': askerId}),
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      print('✅ Success: ${data['message']}');
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('משתמש נוסף בהצלחה')));
+    } else {
+      print('❌ Error ${response.statusCode}: ${response.body}');
+    }
+  } catch (e) {
+    print('❗ Exception occurred: $e');
+  }
 }

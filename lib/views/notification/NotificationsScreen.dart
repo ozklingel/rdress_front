@@ -63,7 +63,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               parkingPlaceId: n.parkingPlaceId ?? '',
                               title: n.title ?? '',
                               asker_id:n.caughtBy?? '',
-                              userId: n.caughtBy ?? '',
                             ),
                       ),
                     );

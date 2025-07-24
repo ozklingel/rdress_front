@@ -2,18 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/views/common/UserDetailsScreen.dart';
 
 class NotificationDetailScreen extends StatefulWidget {
   final String? parkingPlaceId;
-  final String? userId;
   final String? title;
   final String? asker_id;
 
   const NotificationDetailScreen({
     super.key,
     this.parkingPlaceId,
-    this.userId,
     this.title,
     this.asker_id,
   });
@@ -228,8 +227,10 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       );
 
       try {
+        final _userId = CacheHelper.getUserId();
+
         final body = <String, dynamic>{
-          "user_id": widget.userId,
+          "user_id": _userId,
           "asker_id": widget.asker_id,
         };
 
@@ -258,9 +259,11 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
       '${AppConfig.baseUrl}${AppConfig.parking_place}${widget.parkingPlaceId}/catch',
     );
     try {
+      final _userId = CacheHelper.getUserId();
+
       final body = <String, dynamic>{};
-      if (widget.userId != null && widget.userId!.isNotEmpty) {
-        body["user_id"] = widget.userId;
+      if (_userId != null && _userId!.isNotEmpty) {
+        body["user_id"] = _userId;
       }
 
       final response = await http.post(
