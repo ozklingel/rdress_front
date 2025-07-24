@@ -24,7 +24,6 @@ class StartScreen extends ConsumerStatefulWidget {
 class _StartScreenState extends ConsumerState<StartScreen> {
   late Future<Map<String, dynamic>?> _userFuture;
 
-
   @override
   Widget build(BuildContext context) {
     ref.watch(userProvider);
@@ -69,10 +68,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder:
-                              (_) => GroupManagementScreen(
-                            
-                              ),
+                          builder: (_) => GroupManagementScreen(),
                         ),
                       );
                     },
@@ -112,6 +108,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                     iconColor: Colors.red,
                     onTap: _logout,
                   ),
+                  unregister(),
                 ],
               );
             },
@@ -186,6 +183,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     }
     return null;
   }
+
   Widget _buildLoggedInView(Map<String, dynamic> user) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -243,34 +241,96 @@ class _StartScreenState extends ConsumerState<StartScreen> {
     }
   }
 
-
-Widget buildFriendlyButton({
-  required String label,
-  required IconData icon,
-  required VoidCallback onPressed,
-  Color color = Colors.blue,
-  bool isDanger = false,
-}) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10.0),
-    child: SizedBox(
-      width: double.infinity,
-      height: 60,
-      child: ElevatedButton.icon(
-        icon: Icon(icon, size: 24),
-        label: Text(label, style: const TextStyle(fontSize: 18)),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: isDanger ? Colors.red : color,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+  Widget buildFriendlyButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback onPressed,
+    Color color = Colors.blue,
+    bool isDanger = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10.0),
+      child: SizedBox(
+        width: double.infinity,
+        height: 60,
+        child: ElevatedButton.icon(
+          icon: Icon(icon, size: 24),
+          label: Text(label, style: const TextStyle(fontSize: 18)),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isDanger ? Colors.red : color,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            elevation: 4,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
           ),
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          onPressed: onPressed,
         ),
-        onPressed: onPressed,
       ),
-    ),
-  );
-}
+    );
+  }
+
+  unregister() {
+    return ListTile(
+      leading: const Icon(Icons.person_remove, color: Colors.red),
+      title: const Text(
+        'ביטול הרשמה',
+        style: TextStyle(color: Colors.red),
+        textDirection: TextDirection.rtl,
+      ),
+      onTap: () async {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder:
+              (_) => AlertDialog(
+                title: const Text('אישור'),
+                content: const Text(
+                  'האם אתה בטוח שברצונך לבטל את ההרשמה? פעולה זו אינה ניתנת לשחזור.',
+                ),
+                actions: [
+                  TextButton(
+                    child: const Text('בטל'),
+                    onPressed: () => Navigator.pop(context, false),
+                  ),
+                  TextButton(
+                    child: const Text(
+                      'מחק',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                    onPressed: () => Navigator.pop(context, true),
+                  ),
+                ],
+              ),
+        );
+
+        if (confirmed == true) {
+          final userId = CacheHelper.getUserId();
+          final response = await http.delete(
+            Uri.parse('${AppConfig.baseUrl}${AppConfig.users}$userId'),
+          );
+
+          if (response.statusCode == 200) {
+            await CacheHelper.clearCache();
+            if (context.mounted) {
+              Navigator.pop(context); // Close drawer
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('ההרשמה בוטלה בהצלחה')),
+              );
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const StartScreen()),
+                (route) => false,
+              );
+            }
+          } else {
+            Navigator.pop(context); // Close drawer
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('שגיאה בביטול ההרשמה')),
+            );
+          }
+        }
+      },
+    );
+  }
 }
