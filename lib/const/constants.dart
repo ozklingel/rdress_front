@@ -1,7 +1,7 @@
 // lib/constants.dart
 class AppConfig {
-  //static const String baseUrl = 'https://parkit.zapto.org';
-  static const String baseUrl = 'http://192.168.66.113:5000';
+  static const String baseUrl = 'https://parkit.zapto.org';
+  //static const String baseUrl = 'http://192.168.66.113:5000';
   //static const String baseUrl = 'http://127.0.0.1:5000';
 
   static var searchByCoordinatot = '/parking_place/searchByCoordinatot';
