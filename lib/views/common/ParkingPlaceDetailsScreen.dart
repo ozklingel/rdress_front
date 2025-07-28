@@ -30,7 +30,7 @@ class ParkingPlaceDetailsScreen extends StatelessWidget {
                     imageUrl,
                     height: 200,
                     width: double.infinity,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     errorBuilder:
                         (context, error, stackTrace) =>
                             const Center(child: Text('לא ניתן לטעון תמונה')),

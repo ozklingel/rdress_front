@@ -15,6 +15,7 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    print(parkingPlace.toJson());
     final LatLng position = LatLng(
       parkingPlace.latitude,
       parkingPlace.longitude,
@@ -37,32 +38,30 @@ class ParkingPlaceDetailScreen extends StatelessWidget {
           children: [
             SizedBox(
               height: 250,
-              child:  FlutterMap(
-              options: MapOptions(
-                center: position,
-                zoom: 14.0,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.parkit',
-                ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: position,
-                      width: 40,
-                      height: 40,
-                      child: const Icon(
-                        Icons.location_pin,
-                        color: Colors.red,
-                        size: 40,
+              child: FlutterMap(
+                options: MapOptions(center: position, zoom: 14.0),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.example.parkit',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: position,
+                        width: 40,
+                        height: 40,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: Colors.red,
+                          size: 40,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                    ],
+                  ),
+                ],
+              ),
             ),
 
             const SizedBox(height: 16),

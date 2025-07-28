@@ -12,6 +12,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/userService.dart';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:http_parser/http_parser.dart';
 
 class PublishScreen extends StatefulWidget {
   const PublishScreen({super.key});
@@ -349,7 +352,10 @@ class _PublishScreenState extends State<PublishScreen> {
         _longitude != null &&
         _startTime != null &&
         _endTime != null) {
-      final uri = Uri.parse('${AppConfig.baseUrl}${AppConfig.parking_place_create}');
+      final uri = Uri.parse(
+        '${AppConfig.baseUrl}${AppConfig.parking_place_create}',
+      );
+
       var request = http.MultipartRequest('POST', uri);
       request.fields['address'] = _addressController.text;
       request.fields['owner_id'] = CacheHelper.getUserId()!;
@@ -360,17 +366,38 @@ class _PublishScreenState extends State<PublishScreen> {
       request.fields['is_connected_to_electricity'] =
           _isConnectedToElectricity.toString();
       request.fields['description'] = _descriptionController.text;
+
       if (_selectedGroup != null) {
         request.fields['group_id'] = _selectedGroup!['id'];
       }
-      if (_selectedImageFile != null && !kIsWeb) {
-        request.files.add(
-          await http.MultipartFile.fromPath('image', _selectedImageFile!.path),
-        );
+
+      // Handle image upload
+      if (_selectedImageFile != null) {
+        if (kIsWeb) {
+          final imageBytes = await _selectedImageFile!.readAsBytes();
+          final filename = _selectedImageFile!.name;
+
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'images',
+              imageBytes,
+              filename: filename,
+              contentType: MediaType('image', 'png'),
+            ),
+          );
+        } else {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              'images',
+              _selectedImageFile!.path,
+            ),
+          );
+        }
       }
 
       final response = await request.send();
       final respStr = await response.stream.bytesToString();
+
       if (response.statusCode == 201) {
         if (mounted) {
           showDialog(
