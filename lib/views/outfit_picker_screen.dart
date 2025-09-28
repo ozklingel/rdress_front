@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart' as cs;
+import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/models/user.dart';
 import '../models/clothing_item.dart';
 import '../services/api_service.dart';
@@ -42,7 +43,7 @@ class _OutfitPickerScreenState extends State<OutfitPickerScreen> {
                 Text(cat.toUpperCase(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 if (list.isNotEmpty)
                   cs.CarouselSlider(
-                    items: list.map((i) => Image.network('${ApiService.baseUrl}/uploads/${i.filename}', fit: BoxFit.cover)).toList(),
+                    items: list.map((i) => Image.network('${AppConfig.baseUrl}/uploads/${i.filename}', fit: BoxFit.cover)).toList(),
                     options: cs.CarouselOptions(height: 200, enlargeCenterPage: true, enableInfiniteScroll: false),
                   )
                 else

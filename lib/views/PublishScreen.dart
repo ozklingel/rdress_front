@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
 import '../models/user.dart';
 import '../models/clothing_item.dart';
@@ -79,7 +80,7 @@ class _HomeScreenState extends State<PublishScreen> {
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    final imageUrl = "${ApiService.baseUrl}/uploads/${item.filename}";
+                    final imageUrl = "${AppConfig.baseUrl}/items/uploads/${item.filename}";
                     return Container(
                       margin: const EdgeInsets.symmetric(horizontal: 8),
                       width: 120,

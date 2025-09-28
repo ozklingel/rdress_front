@@ -14,23 +14,23 @@
     //     "60637"
     //   ]
     // },
-    // {
-    //   "name": "Flutter Android Emulator",
-    //   "type": "dart",
-    //   "request": "launch",
-    //   "args": [
-    //     "-d",
-    //     "emulator-5554"
-    //   ]
-    // },
     {
-      "name": "Flutter iOS Simulator (iPhone 15 Pro)",
-      "request": "launch",
+      "name": "Flutter Android Emulator",
       "type": "dart",
+      "request": "launch",
       "args": [
         "-d",
-        "C8D4DDB3-53A2-49F7-A5EB-998EA0CC4720"
+        "emulator-5554"
       ]
-    }
+    },
+    // {
+    //   "name": "Flutter iOS Simulator (iPhone 15 Pro)",
+    //   "request": "launch",
+    //   "type": "dart",
+    //   "args": [
+    //     "-d",
+    //     "C8D4DDB3-53A2-49F7-A5EB-998EA0CC4720"
+    //   ]
+    // }
   ]
 }

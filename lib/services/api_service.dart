@@ -1,18 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:parkit_front/const/constants.dart';
 import '../models/user.dart';
 import '../models/clothing_item.dart';
 
 class ApiService {
-static const String baseUrl = 'http://10.100.102.6:1010/';
-//static const String baseUrl = 'http://localhost:1010/';
-//static const String baseUrl = 'http://10.0.2.2:1010/';
+//static const String baseUrl = 'http://10.100.102.6:1010/';
+//static const String baseUrl = 'http://localhost:1010/';//web
 
   // Register// services/api_service.dart
 static Future<User?> register(String username, String password) async {
   final response = await http.post(
-    Uri.parse('$baseUrl/register'),
+    Uri.parse('${AppConfig.baseUrl}/register'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({'username': username, 'password': password}),
   );
@@ -31,7 +31,7 @@ static Future<User?> register(String username, String password) async {
   // Login
   static Future<User?> login(String username, String password) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/login'),
+      Uri.parse('${AppConfig.baseUrl}/login'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'username': username, 'password': password}),
     );
@@ -44,7 +44,7 @@ static Future<User?> register(String username, String password) async {
 
   // Upload clothing item
   static Future<bool> uploadClothingItem(String? userId, String category, File file) async {
-    var request = http.MultipartRequest('POST', Uri.parse('$baseUrl/upload'));
+    var request = http.MultipartRequest('POST', Uri.parse('${AppConfig.baseUrl}/items/upload'));
     request.fields['user_id'] = userId.toString();
     request.fields['category'] = category;
     request.files.add(await http.MultipartFile.fromPath('file', file.path));
@@ -54,7 +54,7 @@ static Future<User?> register(String username, String password) async {
 
   // Get items by category
   static Future<List<ClothingItem>> getItems(String? userId, [String? category]) async {
-    var url = '$baseUrl/items?user_id=$userId';
+    var url = '${AppConfig.baseUrl}/items?user_id=$userId';
     if (category != null) url += '&category=$category';
     final response = await http.get(Uri.parse(url));
     if (response.statusCode == 200) {

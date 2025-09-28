@@ -1,5 +1,5 @@
 class ClothingItem {
-  int id;
+  String id;
   String category;
   String filename;
 
