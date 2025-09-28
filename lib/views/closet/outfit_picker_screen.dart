@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:carousel_slider/carousel_slider.dart' as cs;
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/models/user.dart';
-import '../models/clothing_item.dart';
-import '../services/api_service.dart';
+import '../../models/clothing_item.dart';
+import '../../services/api_service.dart';
 
 class OutfitPickerScreen extends StatefulWidget {
   final String? userId;

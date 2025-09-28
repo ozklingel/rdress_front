@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
-import 'package:parkit_front/views/PublishScreen.dart';
+import 'package:parkit_front/views/closet/ClosetScreen.dart';
 import 'package:parkit_front/views/grouping/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:parkit_front/services/userService.dart';
@@ -205,16 +205,16 @@ class _StartScreenState extends ConsumerState<StartScreen> {
               ),
               const SizedBox(height: 30),
               buildFriendlyButton(
-                label: 'פרסם חניה',
+                label: ' הארון שלי',
                 icon: Icons.publish,
                 onPressed:
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const PublishScreen()),
+                      MaterialPageRoute(builder: (_) => const ClosetScreen()),
                     ),
               ),
               buildFriendlyButton(
-                label: 'חפש חניה',
+                label: 'החנות שלי',
                 icon: Icons.search,
                 onPressed:
                     () => Navigator.push(

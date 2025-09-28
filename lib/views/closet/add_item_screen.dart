@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:parkit_front/models/user.dart';
-import '../services/api_service.dart';
+import '../../services/api_service.dart';
 
 class AddItemScreen extends StatefulWidget {
   final String? userId;
@@ -16,7 +16,19 @@ class _AddItemScreenState extends State<AddItemScreen> {
   String? selectedCategory;
   File? imageFile;
   final ImagePicker picker = ImagePicker();
-  final categories = ['kerchief', 'shirt', 'pants'];
+final categories = [
+  'kerchief',
+  'shirt',
+  'pants',
+  'dress',
+  'shoes',
+  'jacket',
+  'hat',
+  'bag',
+  'beauty',
+  'accessories',
+  'other',
+];
 
   Future pickImage() async {
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
