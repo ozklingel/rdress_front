@@ -9,7 +9,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'views/StartScreen.dart';
 import 'views/auth/SignInPage.dart';
 import 'views/auth/SignUpPage.dart';
-import 'views/notification/NotificationDetailScreen.dart'; // <-- Add this import
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,12 +52,12 @@ class MyApp extends StatelessWidget {
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final placeId = message.data['place_id'];
       if (placeId != null) {
-        Navigator.push(
-          navigatorKey.currentContext!,
-          MaterialPageRoute(
-            builder: (_) => NotificationDetailScreen(parkingPlaceId: placeId),
-          ),
-        );
+        // Navigator.push(
+        //   navigatorKey.currentContext!,
+        //   MaterialPageRoute(
+        //     builder: (_) => NotificationDetailScreen(parkingPlaceId: placeId),
+        //   ),
+        // );
       }
     });
 

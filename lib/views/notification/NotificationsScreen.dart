@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:parkit_front/models/NotificationItem.dart';
 import 'package:parkit_front/services/NotificationService.dart';
-import 'package:parkit_front/views/notification/NotificationDetailScreen.dart';
 
 class NotificationScreen extends StatefulWidget {
   final String ownerId;
@@ -55,17 +54,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     ],
                   ),
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (_) => NotificationDetailScreen(
-                              parkingPlaceId: n.parkingPlaceId ?? '',
-                              title: n.title ?? '',
-                              asker_id:n.caughtBy?? '',
-                            ),
-                      ),
-                    );
+                    // Navigator.push(
+                    //   context,
+                    //   MaterialPageRoute(
+                    //     builder:
+                    //         (_) => NotificationDetailScreen(
+                    //           parkingPlaceId: n.parkingPlaceId ?? '',
+                    //           title: n.title ?? '',
+                    //           asker_id:n.caughtBy?? '',
+                    //         ),
+                    //   ),
+                    // );
                   },
                 ),
               );

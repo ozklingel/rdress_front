@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/views/PublishScreen.dart';
-import 'package:parkit_front/views/grouping/MyParkingPlacesScreen.dart';
 import 'package:parkit_front/views/grouping/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:parkit_front/services/userService.dart';
@@ -51,13 +50,13 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                     title: const Text('החניות שלי'),
                     onTap: () {
                       Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder:
-                              (_) => MyParkingPlacesScreen(ownerId: user['id']),
-                        ),
-                      );
+                      // Navigator.push(
+                      //   context,
+                      //   MaterialPageRoute(
+                      //     builder:
+                      //         (_) => MyParkingPlacesScreen(ownerId: user['id']),
+                      //   ),
+                      // );
                     },
                   ),
                   ListTile(
