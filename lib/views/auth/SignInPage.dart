@@ -102,9 +102,11 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
         if (context.mounted) {
           print('[SignIn] Navigating to StartScreen');
+              ref.watch(userProvider);
+
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => const StartScreen()),
+            MaterialPageRoute(builder: (_) => StartScreen()),
           );
         }
       } else if (response.statusCode == 401) {

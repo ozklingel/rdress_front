@@ -4,12 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:parkit_front/services/CacheHelper.dart';
 import 'package:parkit_front/const/constants.dart';
+import 'package:parkit_front/views/PublishScreen.dart';
 import 'package:parkit_front/views/grouping/MyParkingPlacesScreen.dart';
 import 'package:parkit_front/views/grouping/GroupManagementScreen.dart';
 import 'package:parkit_front/views/chat/ChatListScreen.dart';
 import 'package:parkit_front/services/userService.dart';
-import 'search/FilterScreen.dart';
-import 'publish/PublishScreen.dart';
+
 import 'auth/SignInPage.dart';
 import 'auth/SignUpPage.dart';
 import 'package:parkit_front/views/notification/NotificationsScreen.dart';
@@ -220,7 +220,7 @@ class _StartScreenState extends ConsumerState<StartScreen> {
                 onPressed:
                     () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const FilterScreen()),
+                      MaterialPageRoute(builder: (_) => const StartScreen()),
                     ),
               ),
             ],

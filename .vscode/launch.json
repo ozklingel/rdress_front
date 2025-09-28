@@ -1,28 +1,35 @@
-// {
-//   "version": "0.2.0",
-//   "configurations": [
-//     {
-//       "name": "Flutter on Android (SM F721B)",
-//       "request": "launch",
-//       "type": "dart",
-//       "flutterMode": "debug",
-//       "deviceId": "R5CT82EXZ5L"
-//     }
-//   ]
-// }
 {
   "version": "0.2.0",
   "configurations": [
+    // {
+    //   "name": "Flutter Web (Chrome)",
+    //   "type": "dart",
+    //   "request": "launch",
+    //   "args": [
+    //     "-d",
+    //     "chrome",
+    //     "--web-hostname",
+    //     "localhost",
+    //     "--web-port",
+    //     "60637"
+    //   ]
+    // },
+    // {
+    //   "name": "Flutter Android Emulator",
+    //   "type": "dart",
+    //   "request": "launch",
+    //   "args": [
+    //     "-d",
+    //     "emulator-5554"
+    //   ]
+    // },
     {
-      "name": "Flutter Web (Chrome)",
+      "name": "Flutter iOS Simulator (iPhone 15 Pro)",
       "request": "launch",
       "type": "dart",
-      "flutterMode": "debug",
       "args": [
         "-d",
-        "chrome",
-        "--web-hostname=127.0.0.1",
-        //"--web-port=5000"
+        "C8D4DDB3-53A2-49F7-A5EB-998EA0CC4720"
       ]
     }
   ]

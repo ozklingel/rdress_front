@@ -2,7 +2,8 @@
 class AppConfig {
 //static const String baseUrl = 'https://parkit.zapto.org';
   //static const String baseUrl = 'http://10.100.102.14:5000';
-  static const String baseUrl = 'https://parkit-back-1.onrender.com';
+  //static const String baseUrl = 'https://parkit-back-1.onrender.com';
+static const String baseUrl = 'http://localhost:1010/';
 
   static var searchByCoordinatot = '/parking_place/searchByCoordinatot';
 
