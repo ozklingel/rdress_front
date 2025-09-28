@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:parkit_front/const/constants.dart';
 import 'package:parkit_front/services/CacheHelper.dart';
+import 'package:parkit_front/views/closet/MyOutfitsScreen.dart';
 import '../../models/user.dart';
 import '../../models/clothing_item.dart';
 import '../../services/api_service.dart';
@@ -27,7 +28,6 @@ class _ClosetScreenState extends State<ClosetScreen> {
   {"title": "Hats", "icon": Icons.umbrella, "key": "hat"},
   {"title": "Kerchiefs", "icon": Icons.face, "key": "kerchief"},
   {"title": "Bags", "icon": Icons.work, "key": "bag"},
-  {"title": "Beauty", "icon": Icons.brush, "key": "beauty"},
   {"title": "Accessories", "icon": Icons.watch, "key": "accessories"},
 ];
 
@@ -93,6 +93,19 @@ class _ClosetScreenState extends State<ClosetScreen> {
       appBar: AppBar(
         title: Text("Welcome, ${user.username}"),
         actions: [
+          IconButton(
+  icon: const Icon(Icons.view_list),
+  tooltip: 'My Outfits',
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MyOutfitsScreen(userId: user.id),
+      ),
+    );
+  },
+),
+
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: 'Add Item',

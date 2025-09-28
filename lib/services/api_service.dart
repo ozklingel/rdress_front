@@ -26,7 +26,14 @@ static Future<User?> register(String username, String password) async {
   }
   return null;
 }
-
+static Future<String> getRequest(String url) async {
+    final response = await http.get(Uri.parse(url));
+    if (response.statusCode == 200) {
+      return response.body;
+    } else {
+      throw Exception('GET request failed with status: ${response.statusCode}');
+    }
+  }
 
   // Login
   static Future<User?> login(String username, String password) async {
@@ -62,5 +69,15 @@ static Future<User?> register(String username, String password) async {
       return jsonData.map((item) => ClothingItem.fromJson(item)).toList();
     }
     return [];
+  }
+
+
+  static Future<String> httpGet(String url) async {
+    final response = await http.get(Uri.parse(url));
+    if (response.statusCode == 200) {
+      return response.body;
+    } else {
+      throw Exception('GET request failed with status: ${response.statusCode}');
+    }
   }
 }

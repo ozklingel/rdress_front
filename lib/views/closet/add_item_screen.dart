@@ -25,9 +25,7 @@ final categories = [
   'jacket',
   'hat',
   'bag',
-  'beauty',
   'accessories',
-  'other',
 ];
 
   Future pickImage() async {
