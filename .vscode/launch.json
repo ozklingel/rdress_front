@@ -1,28 +1,28 @@
 {
   "version": "0.2.0",
   "configurations": [
-    // {
-    //   "name": "Flutter Web (Chrome)",
-    //   "type": "dart",
-    //   "request": "launch",
-    //   "args": [
-    //     "-d",
-    //     "chrome",
-    //     "--web-hostname",
-    //     "localhost",
-    //     "--web-port",
-    //     "60637"
-    //   ]
-    // },
     {
-      "name": "Flutter Android Emulator",
+      "name": "Flutter Web (Chrome)",
       "type": "dart",
       "request": "launch",
       "args": [
         "-d",
-        "emulator-5554"
+        "chrome",
+        "--web-hostname",
+        "localhost",
+        "--web-port",
+        "60637"
       ]
     },
+    // {
+    //   "name": "Flutter Android Emulator",
+    //   "type": "dart",
+    //   "request": "launch",
+    //   "args": [
+    //     "-d",
+    //     "emulator-5554"
+    //   ]
+    // },
     // {
     //   "name": "Flutter iOS Simulator (iPhone 15 Pro)",
     //   "request": "launch",

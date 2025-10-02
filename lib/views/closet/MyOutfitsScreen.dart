@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:parkit_front/views/chat/GroupChatScreen.dart';
 import '../../const/constants.dart';
 import '../../services/api_service.dart';
 
@@ -33,7 +35,7 @@ class _MyOutfitsScreenState extends State<MyOutfitsScreen> {
 
     try {
       final url = "${AppConfig.baseUrl}/outfits/${widget.userId}";
-      final res = await ApiService.getRequest(url); // use your GET helper
+      final res = await ApiService.getRequest(url);
       final data = json.decode(res);
 
       if (data["success"]) {
@@ -55,8 +57,83 @@ class _MyOutfitsScreenState extends State<MyOutfitsScreen> {
     }
   }
 
+  Future<void> shareOutfitToGroup(String outfitId) async {
+    try {
+      // 1. Fetch groups of the user
+      final url = "${AppConfig.baseUrl}/users/groups?user_id=${widget.userId}";
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode != 200) throw Exception("Failed to load groups");
+
+      final groups = json.decode(res.body) as List;
+
+      // 2. Show dialog to pick group
+      final selectedGroup = await showDialog<Map?>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: const Text("Share to Group"),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: groups.length,
+                itemBuilder: (context, index) {
+                  final g = groups[index];
+                  return ListTile(
+                    title: Text(g["name"]),
+                    onTap: () => Navigator.pop(context, g),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      );
+
+      if (selectedGroup == null) return;
+
+      // 3. Send outfit to selected group chat
+      final sendUrl =
+          "${AppConfig.baseUrl}/users/groups/${selectedGroup["id"]}/messages";
+      final body = {
+        "sender_id": widget.userId,
+        "type": "outfit",
+        "content": outfitId,
+      };
+
+      final sendRes = await http.post(
+        Uri.parse(sendUrl),
+        headers: {"Content-Type": "application/json"},
+        body: json.encode(body),
+      );
+
+      if (sendRes.statusCode == 200) {
+        // Navigate to chat
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => GroupChatScreen(
+              groupId: selectedGroup["id"],
+              userId: widget.userId!,
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Failed to share outfit")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
+    }
+  }
+
   Widget buildOutfit(Map outfit) {
     final items = outfit["items"] as List;
+    final outfitId = outfit["outfit_id"]; // assuming backend returns this
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 10),
       child: Padding(
@@ -99,6 +176,12 @@ class _MyOutfitsScreenState extends State<MyOutfitsScreen> {
               )
             else
               const Text("No items in this outfit"),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.share),
+              label: const Text("Share to Group"),
+              onPressed: () => shareOutfitToGroup(outfitId),
+            ),
           ],
         ),
       ),
